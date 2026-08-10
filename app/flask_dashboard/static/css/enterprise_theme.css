@@ -1,0 +1,120 @@
+/* enterprise_theme.css — Enterprise Cyber Dark Theme for SOC AI Dashboard */
+:root {
+    --bg-dark: #0b0e14;
+    --card-bg: #151922;
+    --card-border: #232a3b;
+    --sidebar-bg: #0f121a;
+    --accent-blue: #4f8ef7;
+    --accent-red: #ff4b4b;
+    --accent-orange: #ffa726;
+    --accent-green: #00d26a;
+    --text-primary: #e2e8f0;
+    --text-muted: #94a3b8;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+}
+
+/* Sidebar Navigation */
+#sidebar-wrapper {
+    background-color: var(--sidebar-bg);
+    border-right: 1px solid var(--card-border);
+    width: 250px;
+    min-height: 100vh;
+}
+
+.sidebar-heading {
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.nav-link-custom {
+    color: var(--text-muted);
+    padding: 10px 18px;
+    border-radius: 8px;
+    margin: 3px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.2s ease-in-out;
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+
+.nav-link-custom:hover {
+    color: #ffffff;
+    background-color: #1e2536;
+}
+
+.nav-link-custom.active {
+    color: #ffffff;
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* Card Styling */
+.soc-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.kpi-card {
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+}
+
+.kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background-color: var(--accent-blue);
+}
+
+.kpi-critical::before { background-color: var(--accent-red) !important; }
+.kpi-suspicious::before { background-color: var(--accent-orange) !important; }
+.kpi-safe::before { background-color: var(--accent-green) !important; }
+
+/* Status Badges */
+.badge-critical { background-color: rgba(255, 75, 75, 0.2); color: #ff4b4b; border: 1px solid rgba(255, 75, 75, 0.4); }
+.badge-suspicious { background-color: rgba(255, 167, 38, 0.2); color: #ffa726; border: 1px solid rgba(255, 167, 38, 0.4); }
+.badge-safe { background-color: rgba(0, 210, 106, 0.2); color: #00d26a; border: 1px solid rgba(0, 210, 106, 0.4); }
+.badge-info-soc { background-color: rgba(79, 142, 247, 0.2); color: #4f8ef7; border: 1px solid rgba(79, 142, 247, 0.4); }
+
+/* Status Indicator Dots */
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.status-dot-online { background-color: #00d26a; box-shadow: 0 0 8px #00d26a; }
+.status-dot-degraded { background-color: #ffa726; box-shadow: 0 0 8px #ffa726; }
+.status-dot-offline { background-color: #ff4b4b; box-shadow: 0 0 8px #ff4b4b; }
+
+/* Code / JSON Display */
+pre.json-code {
+    background-color: #0d1117;
+    color: #7ee787;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #30363d;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 0.88rem;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg-dark); }
+::-webkit-scrollbar-thumb { background: #2a3447; border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: #4f8ef7; }

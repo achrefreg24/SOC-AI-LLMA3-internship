@@ -11,7 +11,7 @@ url = "http://localhost:8000/qualifier-alerte"
 #                             straight to LLaMA 3 (Engine 2)
 # Useful for demos or debugging to see full LLM reasoning.
 # ============================================================
-USE_ML_ENGINE = False  # <-- Forced to False for Engine 2 Testing
+USE_ML_ENGINE = True  # <-- Changed to True to test the full Dual-Engine pipeline
 
 # 8 Advanced, Real-World Cybersecurity Scenarios (All occurring during business hours)
 scenarios = [

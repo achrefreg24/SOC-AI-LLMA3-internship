@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Alert Details #{{ alert.id }} — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('alerts.alert_list') }}" class="text-muted text-decoration-none small mb-2 d-inline-block"><i class="fa-solid fa-arrow-left me-1"></i>Back to Live Alerts</a>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-shield-cat text-info me-2"></i>Alert Analysis Record #{{ alert.id }}</h2>
+    </div>
+    <span class="badge bg-dark border border-secondary font-monospace px-3 py-2 fs-6">Engine Used: {{ alert.engine_used }}</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <!-- Left Panel: Summary & Metadata -->
+    <div class="col-lg-5">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-circle-info me-2 text-primary"></i>SIEM Alert Metadata</h5>
+            
+            <div class="mb-3">
+                <label class="text-muted small">Source IP Address</label>
+                <div class="fs-4 font-monospace fw-bold text-light">{{ alert.src_ip }}</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small">Timestamp (UTC)</label>
+                <div class="font-monospace text-light">{{ alert.timestamp }}</div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small">Wazuh SIEM Description</label>
+                <div class="p-3 bg-dark rounded border border-secondary text-light font-monospace small">{{ alert.description }}</div>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <label class="text-muted small">Rule Level</label>
+                    <div class="fw-bold text-light"><span class="badge bg-secondary fs-6">Level {{ alert.rule_level }}</span></div>
+                </div>
+                <div class="col-6">
+                    <label class="text-muted small">Alerts / Min (Velocity)</label>
+                    <div class="fw-bold text-light"><span class="badge bg-dark border border-secondary text-info fs-6">{{ alert.alerts_per_minute }} / min</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: AI Verdict & Reasoning -->
+    <div class="col-lg-7">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-brain me-2 text-warning"></i>AI Qualification & Reasoning</h5>
+            
+            <div class="d-flex align-items-center justify-content-between p-3 rounded mb-3 border {% if alert.ai_classification in ['Critical', 'Critique'] %}bg-danger bg-opacity-10 border-danger{% elif alert.ai_classification in ['Suspicious', 'Suspect'] %}bg-warning bg-opacity-10 border-warning{% else %}bg-success bg-opacity-10 border-success{% endif %}">
+                <div>
+                    <div class="text-muted small text-uppercase">AI Classification</div>
+                    <div class="fs-4 fw-bold {% if alert.ai_classification in ['Critical', 'Critique'] %}text-danger{% elif alert.ai_classification in ['Suspicious', 'Suspect'] %}text-warning{% else %}text-success{% endif %}">
+                        {{ alert.ai_classification }}
+                    </div>
+                </div>
+                <div class="text-end">
+                    <div class="text-muted small text-uppercase">AI Confidence</div>
+                    <div class="fs-4 font-monospace fw-bold text-light">{{ alert.ai_confidence }}%</div>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="text-muted small">Detected Attack Type</label>
+                <div class="fs-5 fw-bold text-light">{{ alert.ai_attack_type }}</div>
+            </div>
+
+            <div class="mb-4">
+                <label class="text-muted small text-uppercase mb-1 fw-bold">MITRE ATT&CK Tactic</label>
+                <div><span class="badge bg-dark border border-info text-info fs-6 font-monospace">{{ alert.mitre_tactic }}</span></div>
+            </div>
+
+            {% if alert.reasoning %}
+            <div class="mb-4">
+                <label class="text-muted small text-uppercase mb-1 fw-bold"><i class="fa-solid fa-microchip me-1"></i>AI Reasoning & Analysis</label>
+                <div class="p-3 bg-dark rounded border border-secondary text-light fs-6" style="line-height: 1.6; white-space: pre-wrap;">{{ alert.reasoning }}</div>
+            </div>
+            {% endif %}
+
+            {% if alert.analysis_context %}
+            <div class="mb-4">
+                <label class="text-muted small text-uppercase mb-1 fw-bold"><i class="fa-solid fa-book me-1"></i>SOC Playbook / Context</label>
+                <div class="p-3 bg-dark bg-opacity-50 rounded border border-secondary text-muted fs-6 font-monospace" style="line-height: 1.5; white-space: pre-wrap;">{{ alert.analysis_context }}</div>
+            </div>
+            {% endif %}
+
+            <div class="mb-3">
+                <label class="text-muted small text-uppercase mb-1 fw-bold">Automated Remediation Action</label>
+                <div class="p-3 bg-dark rounded border border-secondary font-monospace text-light">
+                    {% if alert.action_executed and alert.action_executed != 'None' and alert.action_executed != 'null' %}
+                        <i class="fa-solid fa-bolt text-danger me-2"></i><strong class="text-danger">EXECUTED:</strong> {{ alert.action_executed }}
+                    {% else %}
+                        <i class="fa-solid fa-ban text-muted me-2"></i><span class="text-muted">No automated action triggered.</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

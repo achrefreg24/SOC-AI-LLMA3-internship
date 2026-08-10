@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}MITRE ATT&CK Matrix — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-chess-board text-info me-2"></i>MITRE ATT&CK® Enterprise Matrix</h2>
+        <p class="text-muted small mb-0">Tactics and Techniques Mapped to Live SOC AI Agent Detection Logs</p>
+    </div>
+</div>
+
+<div class="soc-card p-4">
+    <div class="row g-3">
+        {% for tactic in matrix %}
+            <div class="col-md-4 col-lg-3">
+                <div class="p-3 bg-dark rounded border border-secondary h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom border-secondary">
+                        <span class="font-monospace text-primary fw-bold small">{{ tactic.id }}</span>
+                        {% set count = tactic_counts.get(tactic.name, 0) %}
+                        {% if count > 0 %}
+                            <span class="badge bg-danger rounded-pill">{{ count }} detections</span>
+                        {% else %}
+                            <span class="badge bg-secondary rounded-pill">0</span>
+                        {% endif %}
+                    </div>
+                    <h6 class="text-light fw-bold mb-3">{{ tactic.name }}</h6>
+                    <ul class="list-unstyled mb-0">
+                        {% for tech in tactic.techniques %}
+                            <li class="small text-muted mb-2 font-monospace">
+                                <i class="fa-solid fa-angle-right me-1 text-info"></i>{{ tech }}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

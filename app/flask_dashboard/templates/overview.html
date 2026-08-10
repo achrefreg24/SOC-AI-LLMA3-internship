@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}SOC Overview — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-chart-pie text-primary me-2"></i>SOC Operational Overview</h2>
+        <p class="text-muted small mb-0">Real-time AI Alert Qualification & Dual-Engine Metrics</p>
+    </div>
+    
+    <!-- Time Filter Selector -->
+    <form method="GET" action="{{ url_for('overview.index') }}" class="d-flex gap-2 align-items-center">
+        <label for="time_filter" class="form-label text-muted small mb-0 me-1">Window:</label>
+        <select name="time_filter" id="time_filter" class="form-select form-select-sm bg-dark text-light border-secondary" onchange="this.form.submit()">
+            <option value="1h" {% if time_filter == '1h' %}selected{% endif %}>Last 1 Hour</option>
+            <option value="6h" {% if time_filter == '6h' %}selected{% endif %}>Last 6 Hours</option>
+            <option value="24h" {% if time_filter == '24h' %}selected{% endif %}>Last 24 Hours</option>
+            <option value="7d" {% if time_filter == '7d' %}selected{% endif %}>Last 7 Days</option>
+            <option value="All Time" {% if time_filter == 'All Time' %}selected{% endif %}>All Time</option>
+        </select>
+    </form>
+</div>
+
+<!-- KPI Cards Row -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="soc-card kpi-card">
+            <div class="text-muted small text-uppercase">Total Alerts</div>
+            <div class="display-6 fw-bold text-light mt-1">{{ kpis.total_alerts }}</div>
+            <div class="small text-muted mt-1"><i class="fa-solid fa-layer-group me-1"></i>SIEM Ingested</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="soc-card kpi-card kpi-critical">
+            <div class="text-muted small text-uppercase">Critical Threats</div>
+            <div class="display-6 fw-bold text-danger mt-1">{{ kpis.critical_alerts }}</div>
+            <div class="small text-danger mt-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>Action Required</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="soc-card kpi-card kpi-suspicious">
+            <div class="text-muted small text-uppercase">Suspicious</div>
+            <div class="display-6 fw-bold text-warning mt-1">{{ kpis.suspicious_alerts }}</div>
+            <div class="small text-warning mt-1"><i class="fa-solid fa-eye me-1"></i>Under Watch</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="soc-card kpi-card kpi-safe">
+            <div class="text-muted small text-uppercase">False Positives</div>
+            <div class="display-6 fw-bold text-success mt-1">{{ kpis.false_positives }}</div>
+            <div class="small text-success mt-1"><i class="fa-solid fa-filter me-1"></i>Filtered Out</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="soc-card kpi-card">
+            <div class="text-muted small text-uppercase">Attack Ratio</div>
+            <div class="display-6 fw-bold text-info mt-1">{{ kpis.attack_percentage }}%</div>
+            <div class="small text-info mt-1"><i class="fa-solid fa-percent me-1"></i>Malicious Traffic</div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="soc-card kpi-card">
+            <div class="text-muted small text-uppercase">Engine Split</div>
+            <div class="fs-4 fw-bold text-primary mt-1">{{ kpis.engine1_ratio }}% <span class="fs-6 text-muted">/ {{ kpis.engine2_ratio }}%</span></div>
+            <div class="small text-muted mt-1">Engine 1 (ML) / Engine 2 (LLM)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1: Timeline + Doughnut Split -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="soc-card p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title h6 text-light m-0"><i class="fa-solid fa-chart-column me-2 text-primary"></i>Alert Volume Over Time</h5>
+                <span class="badge bg-secondary font-monospace">Hourly Grouping</span>
+            </div>
+            <div style="height: 280px;">
+                <canvas id="timelineChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="soc-card p-3">
+            <h5 class="card-title h6 text-light mb-3"><i class="fa-solid fa-chart-pie me-2 text-warning"></i>Severity Classification Split</h5>
+            <div style="height: 280px;">
+                <canvas id="severityChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2: Top Attack Types & Top Attacker IPs -->
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="soc-card p-3">
+            <h5 class="card-title h6 text-light mb-3"><i class="fa-solid fa-skull me-2 text-danger"></i>Top 10 Detected Attack Types</h5>
+            <div style="height: 260px;">
+                <canvas id="attackChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="soc-card p-3">
+            <h5 class="card-title h6 text-light mb-3"><i class="fa-solid fa-network-wired me-2 text-info"></i>Top Attacking Source IPs</h5>
+            <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
+                <table class="table table-dark table-hover table-sm align-middle m-0">
+                    <thead>
+                        <tr class="text-muted border-secondary">
+                            <th>Source IP</th>
+                            <th class="text-center">Attacks</th>
+                            <th>Classifications</th>
+                            <th class="text-end">Last Seen</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if top_attackers %}
+                            {% for ip in top_attackers %}
+                                <tr>
+                                    <td class="font-monospace fw-bold text-light">{{ ip.src_ip }}</td>
+                                    <td class="text-center"><span class="badge bg-danger rounded-pill">{{ ip.count }}</span></td>
+                                    <td class="small text-muted">{{ ip.classifications }}</td>
+                                    <td class="text-end small font-monospace text-muted">{{ ip.last_seen }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="4" class="text-center text-muted py-3">No attacking IPs logged yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const chartData = {{ chart_data | tojson | safe }};
+    document.addEventListener('DOMContentLoaded', () => {
+        initTimelineChart(document.getElementById('timelineChart'), chartData.timeline);
+        initSeverityDoughnut(document.getElementById('severityChart'), chartData.severity_split);
+        initAttackTypesBar(document.getElementById('attackChart'), chartData.attack_types);
+    });
+</script>
+{% endblock %}

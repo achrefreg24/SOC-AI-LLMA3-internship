@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}AI Analysis Workbench — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-brain text-info me-2"></i>AI Qualification Workbench</h2>
+        <p class="text-muted small mb-0">Submit raw Wazuh JSON alerts to test live Dual-Engine AI classification & automated response logic</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Form Column -->
+    <div class="col-lg-6">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-code me-2 text-primary"></i>Alert JSON Payload</h5>
+            
+            <!-- Quick Sample Loaders (Dynamic from DB) -->
+            <div class="mb-3">
+                <label class="form-label text-muted small">Load Real Alerts from Database:</label>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if real_samples %}
+                        {% for s in real_samples %}
+                        <a href="{{ url_for('ai_analysis.index', sample_id=s.id) }}" class="btn btn-xs btn-sm btn-outline-info" title="{{ s.description }}">
+                            <i class="fa-solid fa-server me-1"></i>Alert #{{ s.id }} ({{ s.src_ip }})
+                        </a>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small">No recent alerts found in database.</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('ai_analysis.index') }}">
+                <div class="mb-3">
+                    <textarea name="payload_json" rows="12" class="form-control font-monospace bg-dark text-success border-secondary small" required>{{ input_json_str }}</textarea>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold"><i class="fa-solid fa-bolt me-2"></i>Analyze Payload with AI Pipeline</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Output Column -->
+    <div class="col-lg-6">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-square-poll-vertical me-2 text-warning"></i>Live AI Analysis Verdict</h5>
+            
+            {% if result %}
+                <div class="p-3 mb-3 rounded border {% if result.classification in ['Critical', 'Critique'] %}bg-danger bg-opacity-10 border-danger{% elif result.classification in ['Suspicious', 'Suspect'] %}bg-warning bg-opacity-10 border-warning{% else %}bg-success bg-opacity-10 border-success{% endif %} d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="small text-muted text-uppercase">Classification</div>
+                        <div class="fs-3 fw-bold {% if result.classification in ['Critical', 'Critique'] %}text-danger{% elif result.classification in ['Suspicious', 'Suspect'] %}text-warning{% else %}text-success{% endif %}">
+                            {{ result.classification }}
+                        </div>
+                    </div>
+                    <div class="text-end">
+                        <div class="small text-muted text-uppercase">Confidence Score</div>
+                        <div class="fs-3 font-monospace fw-bold text-light">{{ result.confidence_score }}%</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small">Attack Type</label>
+                    <div class="fw-bold text-light fs-5">{{ result.attack_type }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small">MITRE ATT&CK Tactic</label>
+                    <div><span class="badge bg-dark border border-info text-info font-monospace fs-6">{{ result.mitre_tactic }}</span></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small">AI Reasoning & Context</label>
+                    <div class="p-3 bg-dark rounded border border-secondary text-light small font-monospace">{{ result.reasoning }}</div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small">Analyst Recommendation</label>
+                    <div class="p-3 bg-dark rounded border border-secondary text-info small">{{ result.recommandation }}</div>
+                </div>
+
+                <div>
+                    <label class="text-muted small">Automated Remediation Action</label>
+                    <pre class="json-code mb-0">{{ result.automated_action | tojson(indent=2) }}</pre>
+                </div>
+            {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="fa-solid fa-flask-vial display-4 mb-3 d-block text-secondary"></i>
+                    Select a preset sample or paste custom JSON on the left, then click <strong>Analyze Payload</strong> to test the AI verdict.
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

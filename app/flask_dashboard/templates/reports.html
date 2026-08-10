@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Reports & Data Export — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-file-export text-warning me-2"></i>Executive Reports & Data Exports</h2>
+        <p class="text-muted small mb-0">Generate standalone reports in CSV, HTML, and printable PDF formats for security leadership</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="soc-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+            <div>
+                <i class="fa-solid fa-file-csv display-3 text-success mb-3"></i>
+                <h5 class="text-light">CSV Dataset Export</h5>
+                <p class="text-muted small">Export all raw alert history, AI classification verdicts, confidence scores, and actions as a structured CSV file for Excel or SIEM ingestion.</p>
+            </div>
+            <a href="{{ url_for('reports.export_csv') }}" class="btn btn-success w-100 fw-bold mt-3"><i class="fa-solid fa-download me-2"></i>Download CSV Report</a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="soc-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+            <div>
+                <i class="fa-solid fa-file-code display-3 text-info mb-3"></i>
+                <h5 class="text-light">HTML Executive Summary</h5>
+                <p class="text-muted small">Generate a standalone, styled HTML report with key performance metrics, critical threat breakdowns, and executive summaries.</p>
+            </div>
+            <a href="{{ url_for('reports.export_html') }}" target="_blank" class="btn btn-info w-100 fw-bold text-dark mt-3"><i class="fa-solid fa-arrow-up-right-from-square me-2"></i>View HTML Summary</a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="soc-card p-4 text-center h-100 d-flex flex-column justify-content-between">
+            <div>
+                <i class="fa-solid fa-file-pdf display-3 text-danger mb-3"></i>
+                <h5 class="text-light">Printable PDF Report</h5>
+                <p class="text-muted small">Opens the HTML summary report formatted with CSS print styles so you can instantly Save as PDF directly in your web browser.</p>
+            </div>
+            <button onclick="window.open('{{ url_for('reports.export_html') }}', '_blank').print()" class="btn btn-danger w-100 fw-bold mt-3"><i class="fa-solid fa-print me-2"></i>Print to PDF</button>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -13,17 +13,24 @@ Usage:
     context = get_rag_context_vector("SSH brute force from unknown source")
 """
 
+import os
+# Fix: The model is already cached locally after the first download.
+# This stops sentence-transformers from pinging Hugging Face on every startup,
+# which was causing the "unauthenticated requests to HF Hub" warning.
+os.environ["TRANSFORMERS_OFFLINE"] = "1"
+os.environ["HF_DATASETS_OFFLINE"] = "1"
+
 import json
 import chromadb
 from pathlib import Path
 from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
 PLAYBOOK_PATH = Path(__file__).parent / "soc_playbooks.json"
-CHROMA_DIR    = Path(__file__).parent.parent.parent / "data" / "chroma_db"  # Where ChromaDB stores its vectors locally
+CHROMA_DIR    = Path(__file__).parent.parent.parent / "data" / "chroma_db"
 
 # ── Embedding Model ───────────────────────────────────────────────────────────
 # Downloads once (~22MB) on first run, then cached locally forever.
-print("🔄 Loading semantic embedding model (MiniLM)...")
+print("[LOAD] Loading semantic embedding model (MiniLM)...")
 embedding_fn = SentenceTransformerEmbeddingFunction(
     model_name="all-MiniLM-L6-v2"
 )
@@ -41,7 +48,7 @@ collection = chroma_client.get_or_create_collection(
 def _index_playbooks():
     """Load playbooks from JSON and index them into ChromaDB."""
     if not PLAYBOOK_PATH.exists():
-        print("⚠️  soc_playbooks.json not found. RAG disabled.")
+        print("[WARN] soc_playbooks.json not found. RAG disabled.")
         return
 
     with open(PLAYBOOK_PATH, "r", encoding="utf-8") as f:
@@ -49,7 +56,7 @@ def _index_playbooks():
 
     # Only add if collection is empty (avoid re-indexing on every restart)
     if collection.count() == 0:
-        print(f"📚 Indexing {len(playbooks)} playbooks into ChromaDB...")
+        print(f"[INFO] Indexing {len(playbooks)} playbooks into ChromaDB...")
         docs, ids, metadatas = [], [], []
         for pb in playbooks:
             # Rich document: combine name + triggers + procedure for best matching
@@ -67,9 +74,9 @@ def _index_playbooks():
             })
 
         collection.add(documents=docs, ids=ids, metadatas=metadatas)
-        print(f"✅ ChromaDB indexed {len(docs)} playbooks successfully.")
+        print(f"[OK] ChromaDB indexed {len(docs)} playbooks successfully.")
     else:
-        print(f"✅ ChromaDB loaded ({collection.count()} playbooks already indexed).")
+        print(f"[OK] ChromaDB loaded ({collection.count()} playbooks already indexed).")
 
 
 def get_rag_context_vector(alert_description: str, threshold: float = 0.45) -> str:
@@ -132,7 +139,7 @@ def add_playbook(playbook: dict):
             "procedure": playbook.get("procedure", "")
         }]
     )
-    print(f"✅ Added new playbook '{playbook['name']}' to ChromaDB.")
+    print(f"[OK] Added new playbook '{playbook['name']}' to ChromaDB.")
 
 
 # Index playbooks on module import

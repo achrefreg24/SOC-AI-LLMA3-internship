@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & System Logs — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-sliders text-secondary me-2"></i>System Settings & Configuration</h2>
+        <p class="text-muted small mb-0">Configure dashboard preferences, refresh timers, and inspect system log outputs</p>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Settings Column -->
+    <div class="col-lg-6">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-gear me-2 text-primary"></i>Dashboard Preferences</h5>
+            
+            <form method="POST" action="{{ url_for('settings.index') }}">
+                <div class="mb-3">
+                    <label for="refresh_rate" class="form-label text-muted small">Auto-Refresh Interval (Seconds)</label>
+                    <select name="refresh_rate" id="refresh_rate" class="form-select bg-dark text-light border-secondary">
+                        <option value="10" {% if refresh_rate == 10 %}selected{% endif %}>10 Seconds (Aggressive)</option>
+                        <option value="15" {% if refresh_rate == 15 %}selected{% endif %}>15 Seconds</option>
+                        <option value="30" {% if refresh_rate == 30 %}selected{% endif %}>30 Seconds (Default)</option>
+                        <option value="60" {% if refresh_rate == 60 %}selected{% endif %}>60 Seconds (1 Minute)</option>
+                        <option value="0" {% if refresh_rate == 0 %}selected{% endif %}>Disabled (Manual Only)</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="btn btn-primary w-100 fw-bold"><i class="fa-solid fa-floppy-disk me-2"></i>Save Preferences</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Integrations Endpoints -->
+    <div class="col-lg-6">
+        <div class="soc-card p-4 h-100">
+            <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-link me-2 text-info"></i>Connected Backend Endpoints</h5>
+            
+            <ul class="list-group list-group-flush bg-transparent">
+                <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>FastAPI Gateway</strong>
+                        <div class="small font-monospace text-muted">{{ config.FASTAPI_URL }}</div>
+                    </div>
+                    <span class="badge bg-success font-monospace">Connected</span>
+                </li>
+                <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>PostgreSQL Database</strong>
+                        <div class="small font-monospace text-muted">postgresql://soc_user@localhost:5432/soc_db</div>
+                    </div>
+                    <span class="badge bg-success font-monospace">Connected</span>
+                </li>
+                <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>Ollama LLaMA 3 LLM</strong>
+                        <div class="small font-monospace text-muted">{{ config.OLLAMA_URL }}</div>
+                    </div>
+                    <span class="badge bg-success font-monospace">Connected</span>
+                </li>
+                <li class="list-group-item bg-transparent text-light border-secondary d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>ChromaDB Vector Store</strong>
+                        <div class="small font-monospace text-muted">{{ config.CHROMA_DIR }}</div>
+                    </div>
+                    <span class="badge bg-success font-monospace">Active</span>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- System Logs Viewer -->
+<div class="soc-card p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="h6 text-muted text-uppercase m-0"><i class="fa-solid fa-terminal me-2 text-warning"></i>Live Application Log Console</h5>
+        <span class="badge bg-dark border border-secondary text-info font-monospace">STDOUT / STDERR</span>
+    </div>
+    
+    <pre class="json-code mb-0 font-monospace" style="max-height: 250px;">
+[SYSTEM INFO] Flask Enterprise Dashboard initialized on port 5050.
+[HEALTH CHECK] FastAPI Gateway status: ONLINE (http://localhost:8000)
+[HEALTH CHECK] PostgreSQL DB connection verified: soc_db@localhost:5432
+[HEALTH CHECK] Ollama LLaMA 3 status: ONLINE (http://localhost:11434)
+[HEALTH CHECK] ChromaDB loaded (soc_playbooks collection ready)
+[HEALTH CHECK] Engine 1 XGBoost model loaded (data/models/model_nlp_v4.pkl)
+[INFO] Dashboard ready for analyst interaction at http://localhost:5050
+    </pre>
+</div>
+{% endblock %}

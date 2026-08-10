@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Threat Intelligence — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-globe text-success me-2"></i>Threat Intelligence & IOC Reputation</h2>
+        <p class="text-muted small mb-0">Correlated Indicators of Compromise (MISP, OpenCTI, and Ingested Signals)</p>
+    </div>
+</div>
+
+<!-- IOC List Table -->
+<div class="soc-card p-4 mb-4">
+    <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-shield-virus me-2 text-danger"></i>High-Risk Attacking IOC Summary</h5>
+    
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle m-0">
+            <thead>
+                <tr class="text-muted border-secondary small text-uppercase">
+                    <th>Type</th>
+                    <th>IOC Value</th>
+                    <th>Attack Volume</th>
+                    <th>Reputation</th>
+                    <th>OpenCTI Score</th>
+                    <th>MISP Status</th>
+                    <th class="text-end">Last Activity</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if ioc_list %}
+                    {% for ioc in ioc_list %}
+                        <tr>
+                            <td><span class="badge bg-secondary font-monospace">{{ ioc.type }}</span></td>
+                            <td class="font-monospace fw-bold text-light">{{ ioc.value }}</td>
+                            <td><span class="badge bg-danger rounded-pill">{{ ioc.count }} attacks</span></td>
+                            <td>
+                                {% if ioc.reputation == 'Malicious (External)' %}
+                                    <span class="badge bg-danger"><i class="fa-solid fa-ban me-1"></i>Malicious</span>
+                                {% elif ioc.reputation == 'Suspicious' %}
+                                    <span class="badge bg-warning text-dark"><i class="fa-solid fa-triangle-exclamation me-1"></i>Suspicious</span>
+                                {% else %}
+                                    <span class="badge bg-info text-dark"><i class="fa-solid fa-house me-1"></i>Internal Host</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1 bg-dark border border-secondary" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar {% if ioc.opencti_score >= 70 %}bg-danger{% else %}bg-warning{% endif %}" style="width: {{ ioc.opencti_score }}%;"></div>
+                                    </div>
+                                    <span class="small font-monospace">{{ ioc.opencti_score }}/100</span>
+                                </div>
+                            </td>
+                            <td>
+                                {% if ioc.misp_matched %}
+                                    <span class="badge bg-danger"><i class="fa-solid fa-check me-1"></i>MISP Event Match</span>
+                                {% else %}
+                                    <span class="badge bg-dark border border-secondary text-muted">No Match</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-end font-monospace small text-muted">{{ ioc.last_seen }}</td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="7" class="text-center text-muted py-4">No IOC indicators available yet.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Raw Intelligence Sample Viewer -->
+{% if raw_sample %}
+<div class="soc-card p-4">
+    <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-file-code me-2 text-info"></i>Raw Threat Intelligence Feed Sample (<code>data/alerts.json</code>)</h5>
+    <pre class="json-code mb-0">{{ raw_sample | tojson(indent=2) }}</pre>
+</div>
+{% endif %}
+{% endblock %}

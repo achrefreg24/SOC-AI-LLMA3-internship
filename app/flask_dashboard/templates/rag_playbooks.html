@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}RAG & Playbooks Explorer — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-book-bookmark text-primary me-2"></i>RAG Semantic Vector Playbooks Explorer</h2>
+        <p class="text-muted small mb-0">Powered by ChromaDB Vector Database + <code>all-MiniLM-L6-v2</code> Cosine Embeddings</p>
+    </div>
+</div>
+
+<!-- Search Query Form -->
+<div class="soc-card p-4 mb-4">
+    <form method="POST" action="{{ url_for('rag_playbooks.index') }}">
+        <label class="form-label text-muted small">Test Semantic Vector Search Query:</label>
+        <div class="input-group">
+            <span class="input-group-text bg-dark border-secondary text-primary"><i class="fa-solid fa-magnifying-glass font-monospace"></i></span>
+            <input type="text" name="query" class="form-control form-control-lg bg-dark text-light border-secondary fs-6" placeholder="e.g. 'SSH brute force from external IP' or 'Ransomware file encryption .locked'" value="{{ query }}" required>
+            <button type="submit" class="btn btn-primary px-4 fw-bold"><i class="fa-solid fa-compass me-1"></i>Search ChromaDB</button>
+        </div>
+    </form>
+</div>
+
+{% if query %}
+<!-- Vector Search Results Card -->
+<div class="soc-card p-4 mb-4">
+    <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-bullseye me-2 text-success"></i>ChromaDB Match Results for: "{{ query }}"</h5>
+    
+    {% if search_results %}
+        {% for res in search_results %}
+            <div class="p-3 bg-dark rounded border border-secondary mb-3">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="text-light m-0 font-monospace fw-bold">{{ res.name }}</h6>
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success font-monospace">Similarity: {{ res.similarity }}%</span>
+                </div>
+                <div class="mb-2"><span class="badge bg-secondary font-monospace">{{ res.mitre_tactic }}</span></div>
+                <div class="text-muted small mb-2 font-monospace">{{ res.document }}</div>
+                <div class="p-2 bg-secondary bg-opacity-10 rounded border border-secondary text-info small">
+                    <strong>Recommended Procedure:</strong> {{ res.procedure }}
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="text-muted text-center py-3">No playbooks matched above the similarity threshold.</div>
+    {% endif %}
+</div>
+{% endif %}
+
+<!-- All Playbooks Catalog -->
+<div class="soc-card p-4">
+    <h5 class="h6 text-muted text-uppercase mb-3"><i class="fa-solid fa-folder-open me-2 text-warning"></i>Indexed SOC Playbooks Catalog ({{ all_playbooks | length }} Playbooks)</h5>
+    
+    <div class="row g-3">
+        {% for pb in all_playbooks %}
+            <div class="col-md-6">
+                <div class="p-3 bg-dark rounded border border-secondary h-100">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <h6 class="text-light font-monospace fw-bold m-0">{{ pb.name }}</h6>
+                        <span class="badge bg-primary font-monospace small">{{ pb.mitre_tactic }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted small">Triggers:</span>
+                        {% for t in pb.triggers %}
+                            <span class="badge bg-dark border border-secondary text-light small me-1">{{ t }}</span>
+                        {% endfor %}
+                    </div>
+                    <div class="text-muted small font-monospace">
+                        <strong>Procedure:</strong> {{ pb.procedure }}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

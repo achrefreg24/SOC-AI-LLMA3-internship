@@ -5,6 +5,10 @@ API FastAPI qui expose l'architecture unifiée "Dual-Engine" SOC AI.
 Engine 1: XGBoost + MiniLM Embeddings (filtrage supersonique des faux positifs)
 Engine 2: LLaMA 3 via Ollama (analyse approfondie et mémorisation contextuelle)
 """
+import os
+# Fix: Prevent Intel Fortran runtime from hard-killing the process on Windows
+# when Uvicorn tries to hot-reload after a file change.
+os.environ["FOR_DISABLE_CONSOLE_CTRL_HANDLER"] = "1"
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
@@ -68,8 +72,8 @@ DATASET_PATH = Path(r"dataset_ready_for_ai.csv")
 _system_prompt_cache = None
 
 # Engine 1 toggle — can be flipped at runtime via API without restarting uvicorn
-ENGINE1_ENABLED = True
-DEBUG_VERBOSE = False  # Toggle verbose Ollama debug output
+ENGINE1_ENABLED = True   # Re-enabled: original state. Filters false positives instantly before hitting LLaMA 3.
+DEBUG_VERBOSE = True     # Toggle verbose Ollama debug output
 
 print("📂 Chargement du modele Machine Learning NLP (Engine 1)...")
 BASE_DIR = Path(__file__).parent.parent
@@ -180,6 +184,91 @@ def extract_field(data: dict, candidates: list, default=None):
         if val is not None:
             return val
     return default
+
+
+# ── Wazuh Ground Truth Extractor ──────────────────────────────────────────────
+# Deterministically reads attack_type and mitre_tactic directly from Wazuh raw
+# JSON. Never generates or guesses — only reads what Wazuh explicitly provides.
+# Called AFTER Engine 2 to override AI hallucinations with SIEM ground truth.
+WAZUH_GROUP_MAP = {
+    "brute_force": "Brute Force",
+    "brute-force": "Brute Force",
+    "authentication_failures": "Brute Force",
+    "authentication_failed": "Authentication Failure",
+    "sql_injection": "SQL Injection",
+    "web_attack": "Web Attack",
+    "web-attack": "Web Attack",
+    "dos": "Denial of Service",
+    "ddos": "DDoS Attack",
+    "malware": "Malware",
+    "ransomware": "Ransomware",
+    "trojan": "Trojan / Malware",
+    "exploit": "Exploit Attempt",
+    "recon": "Reconnaissance",
+    "scan": "Port Scan",
+    "intrusion_detection": "Intrusion Attempt",
+    "privilege_escalation": "Privilege Escalation",
+    "lateral_movement": "Lateral Movement",
+    "data_exfiltration": "Data Exfiltration",
+    "command_injection": "Command Injection",
+    "xss": "XSS Attack",
+    "file_integrity": "File Integrity Violation",
+    "suricata": "Network IDS Alert (Suricata)",  # Suricata IDS detection
+    "ids": "Network IDS Alert",                  # Generic IDS tag
+    "pci_dss": None,  # Compliance tag — skip
+    "gdpr": None,
+}
+
+def extract_wazuh_ground_truth(payload: dict) -> dict:
+    """
+    Reads attack_type and mitre_tactic directly from the Wazuh rule block.
+    Returns only fields that Wazuh explicitly provided — never invents anything.
+    If Wazuh didn't provide a field, that key is simply absent from the result.
+    """
+    ground_truth = {}
+
+    # Navigate to rule block — covers ALL known Wazuh/N8N payload shapes:
+    # Shape A (Blue Team full): wazuh_alert.full_raw.rule
+    # Shape B (stripped):       full_raw.rule
+    # Shape C (flat):           alert.rule
+    # Shape D (top-level):      rule
+    rule = (
+        extract_field(payload, ["wazuh_alert.full_raw.rule"], default=None)
+        or extract_field(payload, ["full_raw.rule"], default=None)
+        or extract_field(payload, ["alert.rule"], default=None)
+        or extract_field(payload, ["rule"], default=None)
+        or {}
+    )
+    if not isinstance(rule, dict):
+        return ground_truth
+
+
+    # --- MITRE Tactic: read ids and tactic names Wazuh already mapped ---
+    mitre = rule.get("mitre", {})
+    if isinstance(mitre, dict) and mitre:
+        ids     = mitre.get("id", [])
+        tactics = mitre.get("tactic", [])
+        mitre_id  = (ids[0]     if isinstance(ids, list)     else ids)     or None
+        mitre_tac = (tactics[0] if isinstance(tactics, list) else tactics) or None
+        if mitre_id and mitre_tac:
+            ground_truth["mitre_tactic"] = f"{mitre_id} - {mitre_tac}"
+        elif mitre_id:
+            ground_truth["mitre_tactic"] = mitre_id
+
+    # --- Attack Type: map Wazuh rule groups to human-readable labels ---
+    groups = rule.get("groups", [])
+    if isinstance(groups, list):
+        for group in groups:
+            g = group.lower()
+            for key, label in WAZUH_GROUP_MAP.items():
+                if key in g:
+                    if label:  # skip compliance-only tags (mapped to None)
+                        ground_truth["attack_type"] = label
+                    break
+            if "attack_type" in ground_truth:
+                break
+
+    return ground_truth
 
 
 # --- Endpoints ---
@@ -387,8 +476,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
             rf_pred   = rf_model.predict(X)
             rf_classe = rf_le.inverse_transform(rf_pred)[0]
-            rf_proba  = max(rf_model.predict_proba(X)[0]) * 100
-
+            rf_proba  = float(max(rf_model.predict_proba(X)[0]) * 100)
             # SUPERSONIC FILTER: If ML is highly confident the alert is benign, short-circuit
             if rf_classe in ["Faux positif", "Informatif", "False Positive", "Informational"] and rf_proba >= 90.0:
                 elapsed = time.time() - t0
@@ -397,8 +485,8 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
                     "reasoning": f"[ENGINE 1] Instant ML filter (Confidence: {rf_proba:.1f}%, Time: {elapsed:.3f}s). Alert matches a classic background noise profile. Bypassing Engine 2 (Ollama) to save compute.",
                     "confidence_score": int(rf_proba),
                     "classification": rf_classe,
-                    "attack_type": "None",
-                    "mitre_tactic": "N/A",
+                    "attack_type": "Benign Traffic",
+                    "mitre_tactic": "N/A (Filtered)",
                     "recommandation": "No action required. Filtered out by the ML pre-filter.",
                     "automated_action": {"execute": False, "action_type": None, "target": None}
                 }
@@ -413,7 +501,9 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
                     ai_confidence=rf_proba,
                     mitre_tactic="N/A",
                     engine_used="Engine1",
-                    alerts_per_minute=alerts_per_minute
+                    alerts_per_minute=alerts_per_minute,
+                    analysis_context=result.get("analysis_context", ""),
+                    reasoning=result.get("reasoning", "")
                 )
                 return result
 
@@ -438,6 +528,14 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     result = soc_agent.qualify_alert(payload, system_prompt, history)
 
+    # Deterministic override: replace AI-guessed attack_type/mitre_tactic with
+    # values Wazuh already mapped in the raw payload. Zero hallucination risk.
+    wazuh_truth = extract_wazuh_ground_truth(payload)
+    if wazuh_truth.get("attack_type"):
+        result["attack_type"] = wazuh_truth["attack_type"]
+    if wazuh_truth.get("mitre_tactic"):
+        result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
+
     # Save the decision into memory
     database.save_alert(
         src_ip=src_ip,
@@ -449,7 +547,9 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         ai_confidence=result.get("confidence_score", 0.0),
         mitre_tactic=result.get("mitre_tactic", "N/A"),
         engine_used="Engine2",
-        alerts_per_minute=alerts_per_minute
+        alerts_per_minute=alerts_per_minute,
+        analysis_context=result.get("analysis_context", ""),
+        reasoning=result.get("reasoning", "")
     )
 
     return result

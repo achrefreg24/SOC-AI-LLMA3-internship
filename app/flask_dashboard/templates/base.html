@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SOC AI Agent — Enterprise Dashboard{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <!-- Custom Enterprise Theme CSS -->
+    <link href="{{ url_for('static', filename='css/enterprise_theme.css') }}" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <div class="d-flex" id="wrapper">
+        <!-- Sidebar Navigation -->
+        <div id="sidebar-wrapper">
+            <div class="sidebar-heading px-4 py-4 fs-5 text-white border-bottom border-secondary">
+                <i class="fa-solid fa-shield-halved text-primary me-2"></i><strong>SOC AI Agent</strong>
+                <div class="fs-6 text-muted font-monospace">Enterprise v3.0</div>
+            </div>
+            <div class="nav flex-column py-3">
+                <a href="{{ url_for('overview.index') }}" class="nav-link-custom {% if active_page == 'overview' %}active{% endif %}">
+                    <i class="fa-solid fa-chart-pie me-2"></i> Overview
+                </a>
+                <a href="{{ url_for('alerts.alert_list') }}" class="nav-link-custom {% if active_page == 'alerts' %}active{% endif %}">
+                    <i class="fa-solid fa-bell me-2"></i> Live Alerts
+                </a>
+                <a href="{{ url_for('ai_analysis.index') }}" class="nav-link-custom {% if active_page == 'ai_analysis' %}active{% endif %}">
+                    <i class="fa-solid fa-brain me-2"></i> AI Analysis
+                </a>
+                <a href="{{ url_for('rag_playbooks.index') }}" class="nav-link-custom {% if active_page == 'rag_playbooks' %}active{% endif %}">
+                    <i class="fa-solid fa-book-bookmark me-2"></i> RAG Playbooks
+                </a>
+                <a href="{{ url_for('mitre.index') }}" class="nav-link-custom {% if active_page == 'mitre' %}active{% endif %}">
+                    <i class="fa-solid fa-chess-board me-2"></i> MITRE ATT&CK
+                </a>
+                <a href="{{ url_for('threat_intel.index') }}" class="nav-link-custom {% if active_page == 'threat_intel' %}active{% endif %}">
+                    <i class="fa-solid fa-globe me-2"></i> Threat Intel
+                </a>
+                <a href="{{ url_for('reports.index') }}" class="nav-link-custom {% if active_page == 'reports' %}active{% endif %}">
+                    <i class="fa-solid fa-file-export me-2"></i> Reports
+                </a>
+                <a href="{{ url_for('settings.index') }}" class="nav-link-custom {% if active_page == 'settings' %}active{% endif %}">
+                    <i class="fa-solid fa-sliders me-2"></i> Settings
+                </a>
+            </div>
+        </div>
+        
+        <!-- Page Content Wrapper -->
+        <div id="page-content-wrapper" class="flex-grow-1 d-flex flex-column">
+            <!-- Top Status Header Bar -->
+            <header class="navbar navbar-expand border-bottom border-secondary px-4 py-3 bg-dark">
+                <div class="container-fluid p-0 d-flex justify-content-between align-items-center">
+                    <span class="navbar-brand text-light m-0 font-monospace">
+                        <i class="fa-solid fa-microchip me-2 text-info"></i>System Health Status
+                    </span>
+                    
+                    <!-- Component Status Indicators -->
+                    <div class="d-flex gap-3 align-items-center">
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 bg-secondary bg-opacity-25 rounded-pill border border-secondary" id="status-fastapi">
+                            <span class="status-dot status-dot-{{ health.components.fastapi.status }}"></span>
+                            <span class="small font-monospace">API: <strong class="status-label">{{ health.components.fastapi.label }}</strong></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 bg-secondary bg-opacity-25 rounded-pill border border-secondary" id="status-postgres">
+                            <span class="status-dot status-dot-{{ health.components.postgres.status }}"></span>
+                            <span class="small font-monospace">Postgres: <strong class="status-label">{{ health.components.postgres.label }}</strong></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 bg-secondary bg-opacity-25 rounded-pill border border-secondary" id="status-ollama">
+                            <span class="status-dot status-dot-{{ health.components.ollama.status }}"></span>
+                            <span class="small font-monospace">Ollama: <strong class="status-label">{{ health.components.ollama.label }}</strong></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 bg-secondary bg-opacity-25 rounded-pill border border-secondary" id="status-chroma">
+                            <span class="status-dot status-dot-{{ health.components.chromadb.status }}"></span>
+                            <span class="small font-monospace">ChromaDB: <strong class="status-label">{{ health.components.chromadb.label }}</strong></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 px-3 py-1 bg-secondary bg-opacity-25 rounded-pill border border-secondary" id="status-ml">
+                            <span class="status-dot status-dot-{{ health.components.ml_engine.status }}"></span>
+                            <span class="small font-monospace">Engine 1 ML: <strong class="status-label">{{ health.components.ml_engine.label }}</strong></span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Page Content -->
+            <main class="container-fluid px-4 py-4 flex-grow-1">
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show border-0 shadow" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Footer -->
+            <footer class="text-center py-3 border-top border-secondary text-muted small">
+                SOC AI Agent Enterprise Dashboard &copy; 2026 | Dual Engine Architecture (ML NLP + LLaMA 3 RAG)
+            </footer>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/real_time_updater.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/chart_config.js') }}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

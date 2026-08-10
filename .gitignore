@@ -1,28 +1,55 @@
-# ============================================================
-# .gitignore — SOC AI Agent
-# Do NOT push sensitive data or local environment files.
-# ============================================================
+# .gitignore for SOC AI Agent
+# Author: Reguiai Achref — Tunisie Telecom Internship 2026
 
-# 1. CSV datasets — too large and may contain sensitive info
-*.csv
-dataset_*.csv
-
-# 2. Live memory database — contains real attack history from your tests
-soc_memory.db
-
-# 3. Python cache — never push these
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
 *.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
 
-# 4. Debug/scratch scripts — not part of the final project
-debug_engine1.py
-
-# 5. Virtual environments (if you ever create one)
-venv/
+# Virtual environments
 .venv/
+venv/
 env/
 
-# 6. OS files
+# Jupyter
+.ipynb_checkpoints/
+
+# Secrets and credentials
+.env
+*.env
+secrets.json
+config_local.py
+
+# Database files (don't commit live data)
+*.db
+*.sqlite3
+data/chroma_db/
+
+# Trained model binaries (large files — use Git LFS if needed)
+data/models/*.pkl
+
+# Logs
+*.log
+logs/
+
+# OS
 .DS_Store
 Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Pytest
+.pytest_cache/
+htmlcov/
+.coverage

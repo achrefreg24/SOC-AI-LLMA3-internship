@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+
+{% block title %}Live Alerts — SOC AI Agent Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-bell text-warning me-2"></i>Live SIEM Alert Stream</h2>
+        <p class="text-muted small mb-0">Searchable & Filterable Security Alerts from PostgreSQL</p>
+    </div>
+    <div>
+        <form action="{{ url_for('alerts.clear_alerts') }}" method="POST" onsubmit="return confirm('⚠️ Are you sure you want to completely clear the dashboard?\n\nThis will permanently delete all alert history from the database. This action cannot be undone.');">
+            <button type="submit" class="btn btn-sm btn-outline-danger shadow-sm">
+                <i class="fa-solid fa-trash-can me-1"></i> Clear Dashboard
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- Search & Filter Controls -->
+<div class="soc-card p-3 mb-4">
+    <form method="GET" action="{{ url_for('alerts.alert_list') }}" class="row g-3 align-items-center">
+        <div class="col-md-6">
+            <div class="input-group input-group-sm">
+                <span class="input-group-text bg-dark border-secondary text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                <input type="text" name="search" class="form-control bg-dark text-light border-secondary" placeholder="Search IP, description, attack type, MITRE tactic..." value="{{ search }}">
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <select name="severity" class="form-select form-select-sm bg-dark text-light border-secondary shadow-sm">
+                <option value="All" {% if severity == 'All' %}selected{% endif %}>Severity: All</option>
+                <option value="Critical" {% if severity == 'Critical' %}selected{% endif %}>Critical Only</option>
+                <option value="Suspicious" {% if severity == 'Suspicious' %}selected{% endif %}>Suspicious Only</option>
+                <option value="False Positive" {% if severity == 'False Positive' %}selected{% endif %}>False Positive / Benign</option>
+            </select>
+        </div>
+        
+        <div class="col-md-2">
+            <select name="sort_by" class="form-select form-select-sm bg-dark text-light border-secondary shadow-sm">
+                <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Sort: Newest First</option>
+                <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Sort: Oldest First</option>
+            </select>
+        </div>
+        
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-grow-1 shadow-sm"><i class="fa-solid fa-filter me-1"></i>Apply</button>
+            <a href="{{ url_for('alerts.alert_list') }}" class="btn btn-sm btn-outline-secondary shadow-sm"><i class="fa-solid fa-rotate-left"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Alerts Table Card -->
+<div class="soc-card p-3 mb-4">
+    <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle m-0">
+            <thead>
+                <tr class="text-muted border-secondary small text-uppercase">
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Source IP</th>
+                    <th>Rule Level</th>
+                    <th>Classification</th>
+                    <th>Attack Type</th>
+                    <th>Confidence</th>
+                    <th>MITRE Tactic</th>
+                    <th>Engine</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if alerts %}
+                    {% for a in alerts %}
+                        <tr>
+                            <td class="font-monospace text-muted">#{{ a.id }}</td>
+                            <td class="small font-monospace text-muted">{{ a.timestamp }}</td>
+                            <td class="font-monospace fw-bold text-light">{{ a.src_ip }}</td>
+                            <td><span class="badge bg-secondary">Lvl {{ a.rule_level }}</span></td>
+                            <td>
+                                {% if a.ai_classification in ['Critical', 'Critique'] %}
+                                    <span class="badge badge-critical"><i class="fa-solid fa-triangle-exclamation me-1"></i>Critical</span>
+                                {% elif a.ai_classification in ['Suspicious', 'Suspect'] %}
+                                    <span class="badge badge-suspicious"><i class="fa-solid fa-eye me-1"></i>Suspicious</span>
+                                {% else %}
+                                    <span class="badge badge-safe"><i class="fa-solid fa-check me-1"></i>False Positive</span>
+                                {% endif %}
+                            </td>
+                            <td class="small fw-semibold">{{ a.ai_attack_type }}</td>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="progress flex-grow-1 bg-dark border border-secondary" style="height: 6px; width: 60px;">
+                                        <div class="progress-bar {% if a.ai_confidence >= 85 %}bg-success{% elif a.ai_confidence >= 60 %}bg-warning{% else %}bg-danger{% endif %}" style="width: {{ a.ai_confidence }}%;"></div>
+                                    </div>
+                                    <span class="small font-monospace">{{ a.ai_confidence }}%</span>
+                                </div>
+                            </td>
+                            <td><span class="badge bg-dark border border-secondary {% if 'N/A' in a.mitre_tactic %}text-muted{% else %}text-info{% endif %} font-monospace">{{ a.mitre_tactic }}</span></td>
+                            <td><span class="badge {% if a.engine_used == 'Engine1' %}bg-primary{% else %}bg-purple bg-opacity-75{% endif %} small">{{ a.engine_used }}</span></td>
+                            <td class="text-end">
+                                <a href="{{ url_for('alerts.alert_detail', alert_id=a.id) }}" class="btn btn-xs btn-sm btn-outline-info">
+                                    <i class="fa-solid fa-circle-info me-1"></i>Details
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr><td colspan="10" class="text-center text-muted py-4">No alerts found matching your criteria.</td></tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Pagination Controls -->
+{% if pages > 1 %}
+<nav aria-label="Page navigation" class="d-flex justify-content-between align-items-center">
+    <div class="text-muted small">Showing page <strong>{{ page }}</strong> of <strong>{{ pages }}</strong> (Total {{ total }} alerts)</div>
+    <ul class="pagination pagination-sm m-0">
+        <li class="page-item {% if page <= 1 %}disabled{% endif %}">
+            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('alerts.alert_list', page=page-1, search=search, severity=severity, sort_by=sort_by) }}">Previous</a>
+        </li>
+        {% for p in range(1, pages + 1) %}
+            {% if p == page or (p <= 3 or p >= pages - 2 or (p >= page - 1 and p <= page + 1)) %}
+                <li class="page-item {% if p == page %}active{% endif %}">
+                    <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('alerts.alert_list', page=p, search=search, severity=severity, sort_by=sort_by) }}">{{ p }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+        <li class="page-item {% if page >= pages %}disabled{% endif %}">
+            <a class="page-link bg-dark border-secondary text-light" href="{{ url_for('alerts.alert_list', page=page+1, search=search, severity=severity, sort_by=sort_by) }}">Next</a>
+        </li>
+    </ul>
+</nav>
+{% endif %}
+{% endblock %}
