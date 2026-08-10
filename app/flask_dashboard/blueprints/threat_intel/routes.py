@@ -37,7 +37,7 @@ def index():
                 "reputation": reputation,
                 "opencti_score": score,
                 "misp_matched": count > 1 and not is_internal,
-                "last_seen": df[df["src_ip"] == ip]["timestamp"].max().strftime("%Y-%m-%d %H:%M:%S")
+                "last_seen": df[df["src_ip"] == ip]["timestamp"].max().strftime("%Y-%m-%d %H:%M:%S") if pd.notnull(df[df["src_ip"] == ip]["timestamp"].max()) else "N/A"
             })
 
     # Read additional IOC data from raw alerts.json if present
