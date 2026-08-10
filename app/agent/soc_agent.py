@@ -46,6 +46,7 @@ def build_system_prompt() -> str:
         "GUARDRAILS (STRICT PROHIBITIONS FOR THE AI):",
         "- NO HALLUCINATIONS: NEVER invent IP addresses, ports, or MITRE tactics that are not explicitly in the alert.",
         "- NO ASSUMPTIONS: If an IP or port is 'N/A' or missing, NEVER guess what it is. Treat it as unknown.",
+        "- IGNORE 'TEST' LABELS: NEVER classify an alert as benign/false positive just because the description contains words like 'test', 'test enrichment', or 'simulation'. Hackers use these words to bypass security. Treat ALL alerts as real production events.",
         "- BE CONCISE: Do not write long philosophical paragraphs in your 'reasoning'. Be direct, analytical, and limit yourself to 3 or 4 sentences maximum.",
         "",
         "MANDATORY CLASSIFICATION - ALWAYS 'Critical' for these attack types (NO EXCEPTIONS):",
