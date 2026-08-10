@@ -158,32 +158,120 @@ combined work ai soc/
 
 ## 🚀 Getting Started
 
-### Prerequisites
+### Step 1 — System Prerequisites
 
-- Python 3.11 (Anaconda recommended)
-- PostgreSQL 15+ running locally
-- Redis running locally
-- [Ollama](https://ollama.com) installed with LLaMA 3: `ollama pull llama3`
+Install the following before anything else:
 
-### Installation
+#### 🐘 PostgreSQL 15+
+Download from [postgresql.org/download](https://www.postgresql.org/download/windows/)
+
+During installation, set the **password for the `postgres` superuser** to anything you like.
+After installation, open **pgAdmin** or **psql** and run:
+
+```sql
+CREATE USER soc_user WITH PASSWORD 'soc_secret';
+CREATE DATABASE soc_db OWNER soc_user;
+GRANT ALL PRIVILEGES ON DATABASE soc_db TO soc_user;
+```
+
+The app will connect to: `postgresql://soc_user:soc_secret@localhost:5432/soc_db`
+
+---
+
+#### 🔴 Redis
+Download the Windows port from [GitHub: tporadowski/redis](https://github.com/tporadowski/redis/releases)
+
+Install and start it. Verify it's running:
+```powershell
+redis-cli ping
+# Should respond: PONG
+```
+
+Redis is used for real-time **alert velocity tracking** (alerts per minute per IP).
+
+---
+
+#### 🦙 Ollama (Local LLM — Engine 2)
+Download from [ollama.com](https://ollama.com)
+
+After installing, pull the LLaMA 3 model (this downloads ~4.7GB):
+```powershell
+ollama pull llama3
+```
+
+Verify it works:
+```powershell
+ollama run llama3 "hello"
+```
+
+Ollama must be running in the background for Engine 2 to work.
+
+---
+
+#### 🐍 Python 3.11 (Anaconda recommended)
+Download Anaconda from [anaconda.com](https://www.anaconda.com/download).
+This project was developed and tested on **Python 3.11 / 3.13**.
+
+---
+
+### Step 2 — Clone & Install Python Dependencies
 
 ```bash
-git clone https://github.com/achrefreg24/SOC-AI-Agent.git
-cd SOC-AI-Agent
+git clone https://github.com/achrefreg24/SOC-AI-Agent-internship.git
+cd SOC-AI-Agent-internship
 
-# Install dependencies
 pip install -r requirements.txt
+```
 
-# Start PostgreSQL and Redis (ensure they are running)
+> **Note on ChromaDB & sentence-transformers:** On first startup, the system will
+> download the MiniLM embedding model (~80MB) automatically. After that, it works offline.
 
-# Start the AI API
+---
+
+### Step 3 — Start the API
+
+```powershell
+cd "path\to\SOC-AI-Agent-internship"
 python -m uvicorn app.api:app --reload --port 8000
+```
 
-# In a second terminal, start the dashboard
+You should see:
+```
+✅ Engine 1 (Enterprise XGBoost NLP v4 + Embeddings) charge !
+✅ PostgreSQL schema ready.
+✅ Connecte a Redis (Velocity Tracking).
+INFO: Application startup complete.
+```
+
+---
+
+### Step 4 — Start the Dashboard
+
+Open a **second terminal**:
+
+```powershell
 python -m app.flask_dashboard.run_dashboard
 ```
 
-Open your browser at **http://localhost:5050**
+You should see:
+```
+[SERVER] Production server: Waitress
+[URL]    http://localhost:5050
+```
+
+Open your browser at **[http://localhost:5050](http://localhost:5050)**
+
+---
+
+### Full Service Checklist
+
+| Service | How to start | Default port |
+|---|---|---|
+| PostgreSQL | Auto-starts after install | 5432 |
+| Redis | `redis-server` | 6379 |
+| Ollama | Auto-starts after install | 11434 |
+| FastAPI | `python -m uvicorn app.api:app --reload --port 8000` | 8000 |
+| Flask Dashboard | `python -m app.flask_dashboard.run_dashboard` | 5050 |
 
 ---
 
