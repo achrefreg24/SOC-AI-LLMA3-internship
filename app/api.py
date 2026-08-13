@@ -503,7 +503,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
                     engine_used="Engine1",
                     alerts_per_minute=alerts_per_minute,
                     analysis_context=result.get("analysis_context", ""),
-                    reasoning=result.get("reasoning", "")
+                    reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else "")
                 )
                 return result
 
@@ -549,7 +549,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         engine_used="Engine2",
         alerts_per_minute=alerts_per_minute,
         analysis_context=result.get("analysis_context", ""),
-        reasoning=result.get("reasoning", "")
+        reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else "")
     )
 
     return result
