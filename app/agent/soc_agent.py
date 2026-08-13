@@ -167,9 +167,10 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
             {"role": "user", "content": user_message},
         ],
         "stream": False,
+        "keep_alive": "30m",  # Force model to stay in RAM/VRAM
         "options": {
             "temperature": 0,
-            "num_ctx": 8192
+            "num_ctx": 4096  # Reduced from 8192 for faster generation
         },
         "format": "json",
     }
