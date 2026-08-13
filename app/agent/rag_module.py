@@ -44,15 +44,29 @@ collection = chroma_client.get_or_create_collection(
     metadata={"hnsw:space": "cosine"}  # Cosine similarity for text
 )
 
+DETERMINISTIC_OVERRIDES = {
+    "suricata": "PB-013",
+    "snort": "PB-013",
+    "sql injection": "PB-001",
+    "sqli": "PB-001",
+    "ransomware": "PB-002",
+    "mass encryption": "PB-002"
+}
+
+_raw_playbooks = {}
+if PLAYBOOK_PATH.exists():
+    with open(PLAYBOOK_PATH, "r", encoding="utf-8") as _f:
+        for _pb in json.load(_f):
+            _raw_playbooks[_pb["id"]] = _pb
+
 
 def _index_playbooks():
     """Load playbooks from JSON and index them into ChromaDB."""
-    if not PLAYBOOK_PATH.exists():
-        print("[WARN] soc_playbooks.json not found. RAG disabled.")
+    if not _raw_playbooks:
+        print("[WARN] soc_playbooks.json not found or empty. RAG disabled.")
         return
-
-    with open(PLAYBOOK_PATH, "r", encoding="utf-8") as f:
-        playbooks = json.load(f)
+        
+    playbooks = list(_raw_playbooks.values())
 
     # Only add if collection is empty (avoid re-indexing on every restart)
     if collection.count() == 0:
@@ -94,6 +108,19 @@ def get_rag_context_vector(alert_description: str, threshold: float = 0.45) -> s
     """
     if not alert_description or collection.count() == 0:
         return ""
+        
+    # 1. FAST-PATH: Deterministic Overrides
+    desc_lower = alert_description.lower()
+    for keyword, pb_id in DETERMINISTIC_OVERRIDES.items():
+        if keyword in desc_lower and pb_id in _raw_playbooks:
+            pb = _raw_playbooks[pb_id]
+            return (
+                f"\n\n[RAG PLAYBOOK CONTEXT] - DETERMINISTIC OVERRIDE (100% MATCH)\n"
+                f"The alert contained high-confidence keyword '{keyword}'. Matching playbook: {pb['name']} ({pb.get('mitre_tactic', 'N/A')}).\n"
+                f"Recommended procedure to include in your analysis: {pb.get('procedure', '')}"
+            )
+
+    # 2. SLOW-PATH: Semantic Vector Search (Fallback)
 
     results = collection.query(
         query_texts=[alert_description],
