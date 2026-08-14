@@ -170,7 +170,7 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
         "keep_alive": "30m",  # Force model to stay in RAM/VRAM
         "options": {
             "temperature": 0,
-            "num_ctx": 8192  # Reverted back to 8192 for huge SIEM logs
+            "num_ctx": 8192  # Reverted back to 8192 for large payload context
         },
         "format": "json",
     }
