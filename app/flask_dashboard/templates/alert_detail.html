@@ -97,6 +97,35 @@
                     {% endif %}
                 </div>
             </div>
+
+            <!-- ── Active Learning: Human-in-the-Loop Feedback ────────────── -->
+            <div class="mb-3">
+                <label class="text-muted small text-uppercase mb-2 fw-bold"><i class="fa-solid fa-user-check me-1"></i>Analyst Feedback (Active Learning)</label>
+                {% if alert.human_feedback and alert.corrected_classification %}
+                <div class="p-3 rounded border border-success bg-success bg-opacity-10">
+                    <i class="fa-solid fa-check-circle text-success me-2"></i>
+                    <strong class="text-success">CORRECTED:</strong>
+                    <span class="text-light">AI said <strong>{{ alert.ai_classification }}</strong> → Analyst corrected to <strong>{{ alert.corrected_classification }}</strong></span>
+                    <div class="text-muted small mt-1">This correction will be used to retrain Engine 1 (XGBoost).</div>
+                </div>
+                {% else %}
+                <form action="{{ url_for('alerts.submit_feedback', alert_id=alert.id) }}" method="POST" class="d-flex align-items-end gap-2">
+                    <div class="flex-grow-1">
+                        <select name="corrected_classification" class="form-select form-select-sm bg-dark text-light border-secondary" required>
+                            <option value="" disabled selected>— Select correct classification —</option>
+                            <option value="Critical" {% if alert.ai_classification == 'Critical' %}disabled{% endif %}>Critical</option>
+                            <option value="Suspicious" {% if alert.ai_classification == 'Suspicious' %}disabled{% endif %}>Suspicious</option>
+                            <option value="Faux positif" {% if alert.ai_classification == 'Faux positif' %}disabled{% endif %}>Faux positif</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-outline-warning px-3">
+                        <i class="fa-solid fa-pen me-1"></i>Correct AI
+                    </button>
+                </form>
+                <div class="text-muted small mt-1">If the AI got it wrong, select the correct classification. This data will be used to retrain the ML model.</div>
+                {% endif %}
+            </div>
+
         </div>
     </div>
 </div>

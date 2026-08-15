@@ -64,3 +64,32 @@ def clear_alerts():
         flash(f"Failed to clear dashboard: {e}", "danger")
         
     return redirect(url_for("alerts.alert_list"))
+
+@alerts_bp.route("/alerts/<int:alert_id>/feedback", methods=["POST"])
+def submit_feedback(alert_id):
+    """Active Learning: SOC analyst corrects the AI's classification."""
+    from app import database
+    from app.database import Alert
+    from sqlalchemy.orm import Session
+    
+    corrected = request.form.get("corrected_classification", "").strip()
+    valid_labels = ["Critical", "Suspicious", "Faux positif"]
+    
+    if corrected not in valid_labels:
+        flash(f"Invalid classification: '{corrected}'. Must be one of {valid_labels}.", "danger")
+        return redirect(url_for("alerts.alert_detail", alert_id=alert_id))
+    
+    try:
+        with Session(database.engine) as session:
+            alert = session.query(Alert).filter(Alert.id == alert_id).first()
+            if alert:
+                alert.human_feedback = True
+                alert.corrected_classification = corrected
+                session.commit()
+                flash(f"✅ Feedback saved! AI said '{alert.ai_classification}' → Analyst corrected to '{corrected}'. This will be used for retraining.", "success")
+            else:
+                flash(f"Alert #{alert_id} not found.", "warning")
+    except Exception as e:
+        flash(f"Error saving feedback: {e}", "danger")
+    
+    return redirect(url_for("alerts.alert_detail", alert_id=alert_id))

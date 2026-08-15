@@ -278,5 +278,7 @@ def get_alert_by_id(alert_id: int) -> dict:
         "engine_used": row["engine_used"] or "Engine2",
         "alerts_per_minute": row["alerts_per_minute"] or 0,
         "analysis_context": row["analysis_context"] or "",
-        "reasoning": row["reasoning"] or ""
+        "reasoning": row["reasoning"] or "",
+        "human_feedback": row.get("human_feedback", False),
+        "corrected_classification": row.get("corrected_classification", None)
     }

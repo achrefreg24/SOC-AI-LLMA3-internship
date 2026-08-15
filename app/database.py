@@ -12,7 +12,7 @@ Connection: postgresql://soc_user:soc_secret@localhost:5432/soc_db
 import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Float, Text,
-    DateTime, Index, text
+    DateTime, Boolean, Index, text
 )
 from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.pool import QueuePool
@@ -51,6 +51,8 @@ class Alert(Base):
     alerts_per_minute = Column(Integer, default=0)
     analysis_context = Column(Text, nullable=True)
     reasoning        = Column(Text, nullable=True)
+    human_feedback   = Column(Boolean, default=False, nullable=False, server_default="false")
+    corrected_classification = Column(String(32), nullable=True)
 
     # Composite index for fast IP + time lookups (the hot query path)
     __table_args__ = (
@@ -182,7 +184,9 @@ def get_all_alerts_df():
                 "engine_used": r.engine_used,
                 "alerts_per_minute": r.alerts_per_minute,
                 "analysis_context": r.analysis_context,
-                "reasoning": r.reasoning
+                "reasoning": r.reasoning,
+                "human_feedback": r.human_feedback,
+                "corrected_classification": r.corrected_classification
             })
         return pd.DataFrame(data)
     except Exception as e:

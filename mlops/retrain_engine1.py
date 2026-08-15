@@ -38,8 +38,14 @@ print("=" * 60)
 # ── 1. Load & Clean ───────────────────────────────────────────────────────────
 print("\n[*] Loading dataset from PostgreSQL...")
 engine = create_engine(DB_URL)
-# Pull only alerts that have been classified by the AI
-query = "SELECT timestamp, description, rule_level, ai_classification as label, alerts_per_minute FROM alerts WHERE ai_classification IS NOT NULL"
+# Pull alerts — prefer human-corrected labels (Active Learning) over AI labels
+query = """
+    SELECT timestamp, description, rule_level,
+           COALESCE(corrected_classification, ai_classification) as label,
+           alerts_per_minute
+    FROM alerts
+    WHERE ai_classification IS NOT NULL
+"""
 df = pd.read_sql(query, engine)
 df = df.dropna(subset=["label", "description"])
 print(f"   {len(df)} rows loaded (before rare-label filter).")
