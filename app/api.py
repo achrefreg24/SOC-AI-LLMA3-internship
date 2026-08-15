@@ -346,6 +346,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     # Prefer dstport (the service being attacked, e.g. 22/SSH, 3389/RDP)
     # over srcport (attacker's random ephemeral port, useless to block).
     dst_port = extract_field(payload, [
+        "wazuh_alert.full_raw.alert.data.dstport",
         "wazuh_alert.full_raw.data.dstport",
         "alert.data.dstport",
         "alert.dstport",
@@ -353,6 +354,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         "dstport",
     ], default=None)
     src_port = extract_field(payload, [
+        "wazuh_alert.full_raw.alert.data.srcport",
         "wazuh_alert.full_raw.data.srcport",
         "alert.data.srcport",
         "alert.srcport",
