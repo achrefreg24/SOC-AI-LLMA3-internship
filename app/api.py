@@ -342,6 +342,30 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         "src_ip",
     ], default=None)
 
+    # ── Deterministic Port Extraction ─────────────────────────────────────
+    # Prefer dstport (the service being attacked, e.g. 22/SSH, 3389/RDP)
+    # over srcport (attacker's random ephemeral port, useless to block).
+    dst_port = extract_field(payload, [
+        "wazuh_alert.full_raw.data.dstport",
+        "alert.data.dstport",
+        "alert.dstport",
+        "data.dstport",
+        "dstport",
+    ], default=None)
+    src_port = extract_field(payload, [
+        "wazuh_alert.full_raw.data.srcport",
+        "alert.data.srcport",
+        "alert.srcport",
+        "data.srcport",
+        "srcport",
+    ], default=None)
+    # The port we actually want to block: service port first, fallback to source
+    extracted_port = None
+    try:
+        extracted_port = int(dst_port) if dst_port else (int(src_port) if src_port else None)
+    except (ValueError, TypeError):
+        extracted_port = None
+
     timestamp_str = extract_field(payload, [
         "wazuh_alert.timestamp",
         "wazuh_alert.full_raw.timestamp",
@@ -536,6 +560,14 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         result["attack_type"] = wazuh_truth["attack_type"]
     if wazuh_truth.get("mitre_tactic"):
         result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
+
+    # ── Deterministic Port Override ───────────────────────────────────────
+    # Never trust the LLM for port data. If we extracted a real port from
+    # the payload and the action is firewall-drop, inject it directly.
+    action = result.get("automated_action", {})
+    if isinstance(action, dict) and action.get("action_type") == "firewall-drop" and extracted_port:
+        action["port"] = extracted_port
+        result["automated_action"] = action
 
     # Save the decision into memory
     database.save_alert(
