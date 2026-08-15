@@ -19,6 +19,7 @@ import pickle
 from datetime import datetime
 import time
 import json
+import ipaddress
 
 from app.agent import soc_agent
 from app import database
@@ -572,18 +573,48 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     if wazuh_truth.get("mitre_tactic"):
         result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
 
-    # ── Deterministic Port Override ───────────────────────────────────────
-    # Never trust the LLM for port data. If we extracted a real port from
-    # the payload and the action is block-ip, inject it directly and change to block-port.
+    # ── Deterministic IP Classification ────────────────────────────────────
+    # NEVER trust the LLM for network topology decisions. Python's ipaddress
+    # module knows every RFC 1918/RFC 6598 range by heart.
+    def classify_ip(ip_str: str) -> str:
+        """Deterministically classifies an IP as internal, external, or unknown."""
+        if not ip_str or ip_str in ["None", "UNKNOWN", "N/A", ""]:
+            return "unknown"
+        try:
+            addr = ipaddress.ip_address(ip_str)
+            if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved:
+                return "internal"
+            return "external"
+        except ValueError:
+            return "unknown"
+
+    # ── Deterministic Action Override ─────────────────────────────────────
+    # The LLM classifies the THREAT. Python overrides the ACTION based on
+    # real network math. This is the final authority.
     action = result.get("automated_action", {})
-    if isinstance(action, dict) and action.get("action_type") in ["block-ip", "firewall-drop"]:
-        if extracted_port:
-            action["action_type"] = "block-port"
+    if isinstance(action, dict) and action.get("execute"):
+        ip_class = classify_ip(src_ip)
+        ai_action = action.get("action_type", "")
+
+        if ip_class == "external":
+            # External IP: always block-ip (nuke the entire IP)
+            action["action_type"] = "block-ip"
+            action["target"] = src_ip
+            action["port"] = extracted_port  # forensic metadata (may be None)
+        elif ip_class == "internal":
+            # Internal IP: isolate the endpoint, never block internal IPs
+            action["action_type"] = "isolate-endpoint"
+            action["target"] = src_ip
             action["port"] = extracted_port
         else:
-            action["action_type"] = "block-ip"
+            # Unknown IP: cancel action, require human review
+            action["execute"] = False
+            action["action_type"] = None
+            action["target"] = None
             action["port"] = None
+
         result["automated_action"] = action
+        print(f"   🔒 [IP CLASS] {src_ip} → {ip_class} → action: {action.get('action_type')}")
 
     # Save the decision into memory
     database.save_alert(

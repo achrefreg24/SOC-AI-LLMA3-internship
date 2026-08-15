@@ -10,7 +10,7 @@
 
 > **An AI-powered Security Operations Center (SOC) system built for Tunisie Telecom.**  
 > Ingests real-time Wazuh SIEM alerts enriched with MISP and OpenCTI threat intelligence,  
-> qualifies them using a two-stage ML + LLM pipeline, and visualizes results on an enterprise-grade dashboard.
+> qualifies them using a two-stage ML + LLM pipeline, and executes automated defensive actions.
 
 **Developed by [Reguiai Achref](https://github.com/achrefreg24) — 3rd Year Engineering Internship @ Tunisie Telecom, 2026**
 
@@ -23,6 +23,7 @@
 - [Overview](#overview)
 - [Architecture](#architecture)
 - [Features](#features)
+- [Automated Actions](#automated-actions)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Getting Started](#getting-started)
@@ -33,11 +34,13 @@
 
 ## 🔍 Overview
 
-The **SOC AI Agent** is a fully local, privacy-first AI system that replaces manual Tier-1 SOC analyst triage. It receives enriched JSON security alerts from an N8N automation pipeline (Wazuh → MISP → OpenCTI → N8N → This API), classifies them in real-time, and automatically suggests or executes defensive actions.
+The **SOC AI Agent** is a fully local, privacy-first AI system that replaces manual Tier-1 SOC analyst triage. It receives enriched JSON security alerts from an N8N automation pipeline (Wazuh → MISP → OpenCTI → N8N → This API), classifies them in real-time, and automatically executes defensive actions.
 
 The system operates on a **Dual-Engine Architecture**:
 - **Engine 1 (XGBoost + MiniLM NLP):** A blazing-fast ML pre-filter that catches obvious false positives in under 50ms.
 - **Engine 2 (LLaMA 3 via Ollama):** A locally-hosted Large Language Model that performs deep reasoning, MITRE ATT&CK mapping, and playbook-aware threat analysis for complex threats that Engine 1 escalates.
+
+The AI classifies the **threat**. Deterministic Python code decides the **action** — using RFC-compliant IP classification, ground-truth extraction from Wazuh, and deterministic port extraction. The LLM is never trusted for network topology decisions.
 
 All data stays 100% on-premise. No data is ever sent to external AI APIs.
 
@@ -76,19 +79,34 @@ Wazuh SIEM Alert
   │  │  • Deterministic Wazuh ground-truth override│   │
   │  │  • Automated action recommendation          │   │
   │  └─────────────────────────────────────────────┘   │
+  │                            │                        │
+  │  ┌─────────────────────────▼───────────────────┐   │
+  │  │ DETERMINISTIC PYTHON OVERRIDES              │   │
+  │  │  • RFC 1918 IP classification (ipaddress)   │   │
+  │  │  • Ground-truth attack_type from Wazuh rule │   │
+  │  │  • Port extraction from nested payload      │   │
+  │  │  • Action type: block-ip / isolate-endpoint │   │
+  │  └─────────────────────────────────────────────┘   │
   │                                                     │
   └─────────────────────────────────────────────────────┘
        │  (Structured JSON Response)
        ▼
-  PostgreSQL (persistent storage)
+  N8N receives action → executes block-ip / isolate-endpoint
        │
        ▼
-  Flask Enterprise Dashboard (Waitress)
-  • Live Alerts with Search / Filter / Sort
-  • Alert Details with AI Reasoning
-  • MITRE ATT&CK Mapping
-  • RAG Playbook Viewer
-  • Engine Performance Metrics
+  PostgreSQL (persistent storage)
+       │
+       ├──► Flask Enterprise Dashboard (Waitress)
+       │     • Live Alerts with Search / Filter / Sort
+       │     • Alert Details with AI Reasoning
+       │     • Active Learning: "Correct AI's Mistake" button
+       │     • MITRE ATT&CK Mapping
+       │     • RAG Playbook Viewer
+       │
+       └──► MLOps Retraining Pipeline
+             • Human-corrected labels prioritized (COALESCE)
+             • XGBoost retrained with Active Learning data
+             • Rare attack types preserved (no data loss)
 ```
 
 ---
@@ -101,12 +119,30 @@ Wazuh SIEM Alert
 | ⚡ **Real-time Classification** | False positives filtered in <50ms via Engine 1 |
 | 🧠 **RAG Playbook System** | ChromaDB vector search retrieves relevant SOC playbooks |
 | 🔎 **Threat Intel Integration** | Parses MISP events and OpenCTI scores from enriched payloads |
-| 🗺️ **MITRE ATT&CK Mapping** | Deterministic extraction + LLM fallback |
+| 🗺️ **MITRE ATT&CK Mapping** | Deterministic extraction from Wazuh + LLM fallback |
 | 🔒 **100% On-Premise** | LLaMA 3 runs locally via Ollama. Zero data leaves your network |
 | 📊 **Enterprise Dashboard** | Live alerts, search, filter by severity, sort by date |
 | 🗄️ **PostgreSQL Backend** | Production-grade persistent storage with full alert history |
 | 🚀 **Production Server** | Waitress WSGI server, zero Flask dev server warnings |
-| 🧹 **Clean Terminal** | No HuggingFace Hub pings, no Intel MKL crash warnings |
+| 🛡️ **Deterministic IP Classification** | Python `ipaddress` module (RFC 1918) — LLM never decides internal vs external |
+| 🎯 **Deterministic Ground Truth** | Wazuh rule data overrides LLM hallucinations for attack_type & MITRE |
+| 🔁 **Active Learning / MLOps** | Human-in-the-loop feedback retrains XGBoost model automatically |
+| 🧹 **LLM Hallucination Shield** | Regex JSON extraction, context truncation, confidence validation |
+| ⏱️ **Redis Velocity Tracking** | O(1) sliding window alert-rate tracking per IP |
+
+---
+
+## 🎯 Automated Actions
+
+The system returns one of **3 deterministic action types** to N8N, decided by Python (never by the LLM):
+
+| Action Type | Trigger | What N8N Executes |
+|---|---|---|
+| `block-ip` | External IP (RFC 1918 check fails) | `iptables -A INPUT -s <IP> -j DROP` — blocks all traffic from attacker |
+| `isolate-endpoint` | Internal IP (RFC 1918 private range) | Wazuh Active Response isolates the host from the network |
+| `null` (no action) | Suspicious or False Positive classification | No automated action — human analyst review required |
+
+The `port` field always carries the targeted service port (e.g., `22` for SSH) as forensic metadata, regardless of action type.
 
 ---
 
@@ -121,6 +157,7 @@ Wazuh SIEM Alert
 | **Vector DB (RAG)** | ChromaDB |
 | **Database** | PostgreSQL + SQLAlchemy |
 | **Cache / Velocity** | Redis |
+| **IP Classification** | Python `ipaddress` (RFC 1918 / RFC 6598) |
 | **Language** | Python 3.11 |
 
 ---
@@ -130,27 +167,30 @@ Wazuh SIEM Alert
 ```
 combined work ai soc/
 ├── app/
-│   ├── api.py                        # 🚀 Main FastAPI application (Dual-Engine logic)
-│   ├── database.py                   # 🗄️ PostgreSQL schema & query helpers
+│   ├── api.py                        # 🚀 Main FastAPI app (Dual-Engine + Deterministic Overrides)
+│   ├── database.py                   # 🗄️ PostgreSQL schema & query helpers (SQLAlchemy)
 │   ├── agent/
-│   │   ├── soc_agent.py              # 🧠 LLaMA 3 Engine 2 prompt & RAG logic
-│   │   ├── rag_module.py             # 📚 ChromaDB vector store loader
-│   │   └── soc_playbooks.json        # 📖 SOC playbook knowledge base
+│   │   ├── soc_agent.py              # 🧠 LLaMA 3 Engine 2 prompt & classification logic
+│   │   ├── rag_module.py             # 📚 ChromaDB semantic vector search (RAG)
+│   │   └── soc_playbooks.json        # 📖 SOC playbook knowledge base (13 playbooks)
 │   └── flask_dashboard/
 │       ├── run_dashboard.py          # 🌐 Waitress production server entry point
-│       ├── blueprints/               # Flask route blueprints (alerts, overview, MITRE...)
+│       ├── blueprints/               # Flask route blueprints (alerts, overview, MITRE, feedback)
 │       ├── services/                 # Business logic (stats, health, pagination)
 │       ├── templates/                # Jinja2 HTML templates
 │       └── static/                   # CSS, JS, assets
 ├── data/
-│   ├── models/                       # Trained XGBoost model (.pkl files)
-│   └── chroma_db/                    # ChromaDB vector index
+│   ├── models/                       # Trained XGBoost model + LabelEncoder (.pkl files)
+│   └── chroma_db/                    # ChromaDB persistent vector index
 ├── mlops/
-│   ├── retrain_engine1.py            # 🔁 MLOps pipeline to retrain Engine 1
-│   └── pump_irl_data.py              # 📥 Pulls real alert history from PostgreSQL
+│   ├── retrain_engine1.py            # 🔁 Active Learning MLOps pipeline (human labels → XGBoost)
+│   ├── pump_irl_data.py              # 📥 Batch-pump real alerts to train Engine 2
+│   ├── distill_knowledge.py          # 🧪 Knowledge distillation from Engine 2 → Engine 1
+│   └── migrate_csv_to_pg.py          # 🔄 CSV-to-PostgreSQL migration utility
 ├── tests/
 │   ├── test_engine2.py               # 🧪 8-scenario stress test for both engines
 │   └── test_ultimate.py              # 🚀 Real-world N8N Suricata payload test
+├── requirements.txt
 └── LICENSE
 ```
 
@@ -224,7 +264,7 @@ pip install -r requirements.txt
 ```
 
 > **Note on ChromaDB & sentence-transformers:** On first startup, the system will
-> download the MiniLM embedding model (~80MB) automatically. After that, it works offline.
+> download the MiniLM embedding model (~22MB) automatically. After that, it works fully offline.
 
 ---
 
