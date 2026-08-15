@@ -41,6 +41,7 @@ def build_system_prompt() -> str:
         "RULE 2 - EXTERNAL IP ACTION: If the src_ip starts with ANY OTHER number (e.g. '45.', '8.', '203.'), it is a public internet IP. You MUST use action_type: 'firewall-drop'. NEVER use wazuh-isolate-endpoint on external IPs.",
         "RULE 3 - NO IP: If src_ip is null or missing -> use 'action_type': null and 'execute': false.",
         "RULE 4 - TIME: Always analyze the 'timestamp'. Normal business hours: 08:00 - 18:00. Activity outside these hours is more suspicious.",
+        "RULE 5 - PORT BLOCKING: If the action is firewall-drop and the alert data contains a destination port (dstport) or source port (srcport), you MUST include it in the 'port' field of automated_action. If no port is specified, use null.",
         "THESE RULES ARE ABSOLUTE. They apply to ALL Critical alerts, even if OpenCTI has no match.",
         "",
         "GUARDRAILS (STRICT PROHIBITIONS FOR THE AI):",
@@ -79,7 +80,8 @@ def build_system_prompt() -> str:
         '  "automated_action": {',
         '    "execute": <true or false>,',
         '    "action_type": "<wazuh-isolate-endpoint, firewall-drop, or null>",',
-        '    "target": "<Source IP or null>"',
+        '    "target": "<Source IP or null>",',
+        '    "port": <Port number integer or null>',
         '  }',
         '}',
         "",
@@ -95,7 +97,7 @@ def build_system_prompt() -> str:
         "  \"attack_type\": \"SSH Brute Force\",",
         "  \"mitre_tactic\": \"T1110 - Brute Force\",",
         "  \"recommandation\": \"Block the IP at the firewall level.\",",
-        "  \"automated_action\": {\"execute\": true, \"action_type\": \"firewall-drop\", \"target\": \"203.0.113.50\"}",
+        "  \"automated_action\": {\"execute\": true, \"action_type\": \"firewall-drop\", \"target\": \"203.0.113.50\", \"port\": null}",
         "}",
         "",
         "Wazuh Alert: {\"alert\": {\"id\": 2, \"description\": \"Malware detected on workstation\", \"level\": 12, \"src_ip\": \"192.168.1.100\", \"timestamp\": \"2026-07-24T14:00:00Z\"}}",
@@ -108,7 +110,7 @@ def build_system_prompt() -> str:
         "  \"attack_type\": \"Malware\",",
         "  \"mitre_tactic\": \"T1204 - User Execution\",",
         "  \"recommandation\": \"Isolate the machine from the internal network.\",",
-        "  \"automated_action\": {\"execute\": true, \"action_type\": \"wazuh-isolate-endpoint\", \"target\": \"192.168.1.100\"}",
+        "  \"automated_action\": {\"execute\": true, \"action_type\": \"wazuh-isolate-endpoint\", \"target\": \"192.168.1.100\", \"port\": null}",
         "}",
         "",
         "Wazuh Alert: {\"alert\": {\"id\": 3, \"description\": \"Dovecot Authentication Success.\", \"level\": 2, \"src_ip\": \"192.168.1.55\", \"timestamp\": \"2026-07-24T09:00:00Z\"}}",
@@ -121,7 +123,7 @@ def build_system_prompt() -> str:
         "  \"attack_type\": \"None\",",
         "  \"mitre_tactic\": \"N/A\",",
         "  \"recommandation\": \"No action required. Legitimate event.\",",
-        "  \"automated_action\": {\"execute\": false, \"action_type\": null, \"target\": null}",
+        "  \"automated_action\": {\"execute\": false, \"action_type\": null, \"target\": null, \"port\": null}",
         "}",
         "",
     ]
@@ -191,7 +193,7 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
         attack_type = parsed.get("attack_type", "Unknown").strip()
         mitre_tactic = parsed.get("mitre_tactic", "Unknown").strip()
         recommandation = parsed.get("recommandation", parsed.get("recommendation", "")).strip()
-        action = parsed.get("automated_action", {"execute": False, "action_type": None, "target": None})
+        action = parsed.get("automated_action", {"execute": False, "action_type": None, "target": None, "port": None})
 
         # ── Label Remapping: merge old labels into "Faux positif" ─────
         if classification in ("Informational", "False Positive", "Faux Positif", "false positive"):
@@ -208,7 +210,7 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
             classification = "Suspicious"
             attack_type = attack_type or "Unknown"
             recommandation = recommandation or "Uncertain classification - manual verification required."
-            action = {"execute": False, "action_type": None, "target": None}
+            action = {"execute": False, "action_type": None, "target": None, "port": None}
         if not recommandation or recommandation.startswith("ERROR"):
             recommandation = RECOMMENDATIONS_BY_CLASS.get(classification, "Manual verification required.")
         
@@ -245,6 +247,7 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
             print(f"      Action Execute : {action.get('execute')}")
             print(f"      Action Type    : {action.get('action_type')}")
             print(f"      Target         : {action.get('target')}")
+            print(f"      Target Port    : {action.get('port')}")
             print(f"{'='*70}")
 
         return result

@@ -154,6 +154,7 @@ class AutomatedAction(BaseModel):
     execute: bool
     action_type: Optional[str] = None
     target: Optional[str] = None
+    port: Optional[int] = None
 
 class AlertResponse(BaseModel):
     analysis_context: str
