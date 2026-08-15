@@ -8,6 +8,7 @@ both a CLI script and the FastAPI API.
 
 import argparse
 import json
+import re
 import requests
 from app.agent.rag_module import get_rag_context_vector
 import pandas as pd
@@ -40,7 +41,7 @@ def build_system_prompt() -> str:
         "RULE 1 - INTERNAL IP ACTION: If the src_ip starts with '10.', '192.168.', '127.', or '172.', it is an internal machine. You MUST use action_type: 'wazuh-isolate-endpoint'.",
         "RULE 2 - EXTERNAL IP ACTION: If the src_ip starts with ANY OTHER number (e.g. '45.', '8.', '203.'), it is a public internet IP. You MUST use action_type: 'block-ip'. NEVER use wazuh-isolate-endpoint on external IPs.",
         "RULE 3 - NO IP: If src_ip is null or missing -> use 'action_type': null and 'execute': false.",
-        "RULE 4 - TIME: Always analyze the 'timestamp'. Normal business hours: 08:00 - 18:00. Activity outside these hours is more suspicious.",
+        "RULE 4 - TIME: Time of day is a MEDIUM-WEIGHT contextual clue. Activity outside business hours (08:00 - 18:00) slightly increases suspicion, but DO NOT base your entire classification on it alone. A 24/7 global business can have perfectly normal activity at 3 AM. Always prioritize technical evidence (IPs, ports, Threat Intel, attack signatures) over the clock.",
         "RULE 5 - PORT BLOCKING: If the action is block-ip and the alert data contains a destination port (dstport) or source port (srcport), you MUST include it in the 'port' field of automated_action. If no port is specified, use null.",
         "THESE RULES ARE ABSOLUTE. They apply to ALL Critical alerts, even if OpenCTI has no match.",
         "",
@@ -161,7 +162,13 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
 
     url = "http://localhost:11434/api/chat"
 
-    user_message = f"Wazuh Alert: {json.dumps(alert_data, ensure_ascii=False)}"
+    # Truncate payload if too large to prevent Ollama context overflow (8192 tokens)
+    payload_json = json.dumps(alert_data, ensure_ascii=False)
+    MAX_PAYLOAD_CHARS = 4000
+    if len(payload_json) > MAX_PAYLOAD_CHARS:
+        payload_json = payload_json[:MAX_PAYLOAD_CHARS] + '... [TRUNCATED FOR CONTEXT LIMIT]'
+
+    user_message = f"Wazuh Alert: {payload_json}"
 
     payload = {
         "model": MODEL_NAME,
@@ -182,12 +189,21 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
         r = requests.post(OLLAMA_URL, json=payload, timeout=300)
         r.raise_for_status()
         raw_answer = r.json()["message"]["content"].strip()
+
+        # Robust JSON extraction: strip markdown blocks and conversational preamble
+        json_match = re.search(r'\{.*\}', raw_answer, re.DOTALL)
+        if json_match:
+            raw_answer = json_match.group(0)
+
         parsed = json.loads(raw_answer)
         analysis_context = parsed.get("analysis_context", "Context not provided").strip()
         reasoning = parsed.get("reasoning", "No reasoning provided").strip()
         try:
-            confidence_score = int(parsed.get("confidence_score", 0))
-        except ValueError:
+            # Strip non-numeric chars like "%" before casting
+            score_raw = str(parsed.get("confidence_score", 0))
+            score_clean = re.sub(r'[^0-9]', '', score_raw)
+            confidence_score = int(score_clean) if score_clean else 0
+        except (ValueError, TypeError):
             confidence_score = 0
             
         classification = parsed.get("classification", "").strip()

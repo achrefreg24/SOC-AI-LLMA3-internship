@@ -94,7 +94,7 @@ def save_alert(
         ai_attack_type=attack_type,
         ai_confidence=ai_confidence,
         mitre_tactic=mitre_tactic,
-        action_executed=str(action_executed),
+        action_executed=str(action_executed) if action_executed is not None else None,
         engine_used=engine_used,
         alerts_per_minute=alerts_per_minute,
         analysis_context=analysis_context,

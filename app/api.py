@@ -41,8 +41,8 @@ except redis.ConnectionError:
 
 def get_redis_alerts_per_minute(src_ip: str) -> int:
     """O(1) sliding window velocity tracking via Redis."""
-    if not redis_client or not src_ip:
-        return database.get_alerts_last_minute(src_ip)
+    if not redis_client or not src_ip or src_ip in ["None", "UNKNOWN", ""]:
+        return database.get_alerts_last_minute(src_ip) if src_ip else 0
     
     key = f"rate:{src_ip}"
     current_time = int(time.time())
@@ -482,7 +482,12 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
             ts_clean = timestamp_str.replace("Z", "+00:00")
             if ts_clean.endswith("+0000"):
                 ts_clean = ts_clean[:-5] + "+00:00"
-            dt = datetime.fromisoformat(ts_clean)
+            try:
+                dt = datetime.fromisoformat(ts_clean)
+            except (ValueError, TypeError):
+                # Fallback to server time so Engine 1 is never silently bypassed
+                print(f"⚠️ Unparseable timestamp '{timestamp_str}', defaulting to server time for Engine 1.")
+                dt = datetime.now()
             hour = dt.hour
             day_of_week = dt.weekday()
             month = dt.month

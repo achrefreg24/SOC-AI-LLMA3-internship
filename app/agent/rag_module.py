@@ -111,7 +111,7 @@ def get_rag_context_vector(alert_description: str, threshold: float = 0.45) -> s
         A formatted string with the playbook context to inject into the LLM prompt.
         Returns empty string if no relevant playbook found.
     """
-    if not alert_description or collection.count() == 0:
+    if not alert_description or not alert_description.strip() or collection.count() == 0:
         return ""
         
     # 1. FAST-PATH: Deterministic Overrides
