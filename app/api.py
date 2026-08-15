@@ -234,7 +234,9 @@ def extract_wazuh_ground_truth(payload: dict) -> dict:
     # Shape C (flat):           alert.rule
     # Shape D (top-level):      rule
     rule = (
-        extract_field(payload, ["wazuh_alert.full_raw.rule"], default=None)
+        extract_field(payload, ["wazuh_alert.full_raw.alert.rule"], default=None)
+        or extract_field(payload, ["wazuh_alert.full_raw.rule"], default=None)
+        or extract_field(payload, ["full_raw.alert.rule"], default=None)
         or extract_field(payload, ["full_raw.rule"], default=None)
         or extract_field(payload, ["alert.rule"], default=None)
         or extract_field(payload, ["rule"], default=None)
@@ -328,6 +330,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     # --- Extraction intelligente des champs cles ---
     description = extract_field(payload, [
         "wazuh_alert.description",
+        "wazuh_alert.full_raw.alert.rule.description",
         "wazuh_alert.full_raw.rule.description",
         "alert.rule_desc",
         "alert.description",
@@ -377,6 +380,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     level = extract_field(payload, [
         "wazuh_alert.level",
+        "wazuh_alert.full_raw.alert.rule.level",
         "wazuh_alert.full_raw.rule.level",
         "alert.level",
         "level",

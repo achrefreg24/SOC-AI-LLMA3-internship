@@ -50,15 +50,12 @@ df = pd.read_sql(query, engine)
 df = df.dropna(subset=["label", "description"])
 print(f"   {len(df)} rows loaded (before rare-label filter).")
 
-# Drop labels with fewer than 5 samples to prevent stratify crash
+# Safely handle rare labels by disabling stratification if a class is too small
 value_counts = df['label'].value_counts()
-rare_labels = value_counts[value_counts < 5].index.tolist()
-if rare_labels:
-    print(f"   [!] Dropping rare labels (< 5 samples): {rare_labels}")
-    df = df[~df['label'].isin(rare_labels)]
+min_samples = value_counts.min()
 
-print(f"   {len(df)} rows after rare-label filter.")
-print(f"   Label distribution:\n{df['label'].value_counts()}\n")
+print(f"   {len(df)} rows loaded and cleaned.")
+print(f"   Label distribution:\n{value_counts}\n")
 
 # ── 2. Feature Engineering ────────────────────────────────────────────────────
 print("[*] Engineering features...")
@@ -95,8 +92,12 @@ X_combined = hstack([csr_matrix(X_numeric), csr_matrix(X_text)])
 print(f"   Combined feature matrix shape: {X_combined.shape}")
 
 # ── 3. Train/Test Split ───────────────────────────────────────────────────────
+stratify_param = y if min_samples >= 2 else None
+if stratify_param is None:
+    print("   [!] Warning: Some classes have < 2 samples. Disabling stratified split.")
+
 X_train, X_test, y_train, y_test = train_test_split(
-    X_combined, y, test_size=0.2, random_state=42, stratify=y
+    X_combined, y, test_size=0.2, random_state=42, stratify=stratify_param
 )
 print(f"\n   Training set: {X_train.shape[0]} samples")
 print(f"   Test set:     {X_test.shape[0]} samples")
