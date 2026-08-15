@@ -14,11 +14,8 @@ Usage:
 """
 
 import os
-# Fix: The model is already cached locally after the first download.
-# This stops sentence-transformers from pinging Hugging Face on every startup,
-# which was causing the "unauthenticated requests to HF Hub" warning.
-os.environ["TRANSFORMERS_OFFLINE"] = "1"
-os.environ["HF_DATASETS_OFFLINE"] = "1"
+# Environment variables are no longer hardcoded here to allow first-time downloads.
+# If the machine is offline and the model isn't downloaded, it will be caught in the try-except.
 
 import json
 import chromadb
@@ -31,9 +28,17 @@ CHROMA_DIR    = Path(__file__).parent.parent.parent / "data" / "chroma_db"
 # ── Embedding Model ───────────────────────────────────────────────────────────
 # Downloads once (~22MB) on first run, then cached locally forever.
 print("[LOAD] Loading semantic embedding model (MiniLM)...")
-embedding_fn = SentenceTransformerEmbeddingFunction(
-    model_name="all-MiniLM-L6-v2"
-)
+try:
+    # First try strictly offline to prevent annoying warnings and internet pings
+    os.environ["TRANSFORMERS_OFFLINE"] = "1"
+    os.environ["HF_DATASETS_OFFLINE"] = "1"
+    embedding_fn = SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
+except Exception:
+    # If offline fails (first run on a new machine), allow download
+    print("[INFO] Model not found locally. Downloading from Hugging Face (~22MB)...")
+    os.environ["TRANSFORMERS_OFFLINE"] = "0"
+    os.environ["HF_DATASETS_OFFLINE"] = "0"
+    embedding_fn = SentenceTransformerEmbeddingFunction(model_name="all-MiniLM-L6-v2")
 
 # ── ChromaDB Client (persistent, local) ──────────────────────────────────────
 chroma_client = chromadb.PersistentClient(path=str(CHROMA_DIR))

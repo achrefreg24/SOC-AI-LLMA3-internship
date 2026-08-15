@@ -56,9 +56,13 @@ for i, raw_item in enumerate(alerts, 1):
         except Exception:
             pass # Fallback to original
     
-    # We construct a payload that matches N8N's format
+    # We construct a payload that matches N8N's format exactly
     payload = {
-        "wazuh_alert": raw_alert,
+        "wazuh_alert": {
+            "full_raw": {
+                "alert": raw_alert
+            }
+        },
         "threat_intelligence": {
             "opencti": {"found": False},
             "misp": {"found": False}
@@ -67,7 +71,7 @@ for i, raw_item in enumerate(alerts, 1):
 
     try:
         start_time = time.time()
-        response = requests.post(API_URL, json=payload, timeout=120)
+        response = requests.post(API_URL, json=payload, timeout=300)
         elapsed = round(time.time() - start_time, 1)
 
         if response.status_code == 200:

@@ -569,10 +569,15 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     # ── Deterministic Port Override ───────────────────────────────────────
     # Never trust the LLM for port data. If we extracted a real port from
-    # the payload and the action is firewall-drop, inject it directly.
+    # the payload and the action is block-ip, inject it directly and change to block-port.
     action = result.get("automated_action", {})
-    if isinstance(action, dict) and action.get("action_type") == "firewall-drop" and extracted_port:
-        action["port"] = extracted_port
+    if isinstance(action, dict) and action.get("action_type") in ["block-ip", "firewall-drop"]:
+        if extracted_port:
+            action["action_type"] = "block-port"
+            action["port"] = extracted_port
+        else:
+            action["action_type"] = "block-ip"
+            action["port"] = None
         result["automated_action"] = action
 
     # Save the decision into memory

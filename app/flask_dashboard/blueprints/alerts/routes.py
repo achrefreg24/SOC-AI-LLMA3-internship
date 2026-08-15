@@ -57,9 +57,10 @@ def clear_alerts():
     
     try:
         with Session(database.engine) as session:
-            session.query(Alert).delete()
+            # ONLY delete alerts that haven't been corrected by a human
+            session.query(Alert).filter(Alert.human_feedback == False).delete()
             session.commit()
-        flash("Dashboard successfully cleared! Database is empty.", "success")
+        flash("Dashboard successfully cleared! (Human-corrected alerts were preserved for ML training).", "success")
     except Exception as e:
         flash(f"Failed to clear dashboard: {e}", "danger")
         
