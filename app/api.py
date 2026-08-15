@@ -315,6 +315,7 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     """
     t0 = time.time()
     system_prompt = get_system_prompt()
+    engine1_shap_values = None
 
     # Lire le body JSON brut (aucun schema impose)
     try:
@@ -514,6 +515,29 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
             rf_pred   = rf_model.predict(X)
             rf_classe = rf_le.inverse_transform(rf_pred)[0]
             rf_proba  = float(max(rf_model.predict_proba(X)[0]) * 100)
+
+            # --- Calculate SHAP Values for Explainability ---
+            engine1_shap_values = None
+            try:
+                import shap
+                explainer = shap.TreeExplainer(rf_model)
+                shap_vals = explainer.shap_values(X)
+                if isinstance(shap_vals, list):
+                    class_idx = int(rf_pred[0])
+                    raw_shap = shap_vals[class_idx][0]
+                else:
+                    raw_shap = shap_vals[0]
+                
+                if hasattr(raw_shap, "toarray"):
+                    raw_shap = raw_shap.toarray()[0]
+
+                # Map only the numeric features (ignoring the 384 text embedding dimensions)
+                shap_dict = {}
+                for i, col in enumerate(numeric_features.columns):
+                    shap_dict[col] = float(raw_shap[i])
+                engine1_shap_values = json.dumps(shap_dict)
+            except Exception as e:
+                print(f"⚠️ SHAP calculation failed: {e}")
             # SUPERSONIC FILTER: If ML is highly confident the alert is benign, short-circuit
             if rf_classe in ["Faux positif", "Informatif", "False Positive", "Informational"] and rf_proba >= 90.0:
                 elapsed = time.time() - t0
@@ -539,8 +563,9 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
                     mitre_tactic="N/A",
                     engine_used="Engine1",
                     alerts_per_minute=alerts_per_minute,
-                    analysis_context=result.get("analysis_context", ""),
-                    reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else "")
+                    analysis_context=result["analysis_context"],
+                    reasoning=result["reasoning"],
+                    engine1_shap_values=engine1_shap_values
                 )
                 return result
 
@@ -560,19 +585,6 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     if bt_context:
         system_prompt += f"\n\n[CONTEXTE BLUE TEAM] {bt_context}\nPrends OBLIGATOIREMENT en compte cette consigne de la Blue Team dans ton analyse et ta decision finale."
 
-    # INJECTION TOTALE : Tout le JSON brut est envoye a Ollama
-    system_prompt += f"\n\n[DONNEES COMPLETES DE L'ALERTE (JSON BRUT)]\n{json.dumps(payload, indent=2, default=str)}\nAnalyse TOUTES ces donnees sans exception. Utilise chaque champ pertinent pour ton raisonnement."
-
-    result = soc_agent.qualify_alert(payload, system_prompt, history)
-
-    # Deterministic override: replace AI-guessed attack_type/mitre_tactic with
-    # values Wazuh already mapped in the raw payload. Zero hallucination risk.
-    wazuh_truth = extract_wazuh_ground_truth(payload)
-    if wazuh_truth.get("attack_type"):
-        result["attack_type"] = wazuh_truth["attack_type"]
-    if wazuh_truth.get("mitre_tactic"):
-        result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
-
     # ── Deterministic IP Classification ────────────────────────────────────
     # NEVER trust the LLM for network topology decisions. Python's ipaddress
     # module knows every RFC 1918/RFC 6598 range by heart.
@@ -588,12 +600,30 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         except ValueError:
             return "unknown"
 
+    ip_class = classify_ip(src_ip)
+
+    # Inject the deterministic IP classification into the LLM prompt so it can reason perfectly
+    if ip_class != "unknown":
+        system_prompt += f"\n\n[NETWORK CONTEXT] Python has deterministically identified the src_ip ({src_ip}) as an {ip_class.upper()} IP. Use this fact in your reasoning."
+
+    # INJECTION TOTALE : Tout le JSON brut est envoye a Ollama
+    system_prompt += f"\n\n[DONNEES COMPLETES DE L'ALERTE (JSON BRUT)]\n{json.dumps(payload, indent=2, default=str)}\nAnalyse TOUTES ces donnees sans exception. Utilise chaque champ pertinent pour ton raisonnement."
+
+    result = soc_agent.qualify_alert(payload, system_prompt, history)
+
+    # Deterministic override: replace AI-guessed attack_type/mitre_tactic with
+    # values Wazuh already mapped in the raw payload. Zero hallucination risk.
+    wazuh_truth = extract_wazuh_ground_truth(payload)
+    if wazuh_truth.get("attack_type"):
+        result["attack_type"] = wazuh_truth["attack_type"]
+    if wazuh_truth.get("mitre_tactic"):
+        result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
+
     # ── Deterministic Action Override ─────────────────────────────────────
     # The LLM classifies the THREAT. Python overrides the ACTION based on
     # real network math. This is the final authority.
     action = result.get("automated_action", {})
     if isinstance(action, dict) and action.get("execute"):
-        ip_class = classify_ip(src_ip)
         ai_action = action.get("action_type", "")
 
         if ip_class == "external":
@@ -629,7 +659,8 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         engine_used="Engine2",
         alerts_per_minute=alerts_per_minute,
         analysis_context=result.get("analysis_context", ""),
-        reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else "")
+        reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else ""),
+        engine1_shap_values=engine1_shap_values
     )
 
     return result

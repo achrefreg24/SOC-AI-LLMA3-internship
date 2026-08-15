@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import create_engine, text
 from app import database
 from app.flask_dashboard.config import Config
+import json
 
 def get_alerts_dataframe(time_filter: str = "All Time") -> pd.DataFrame:
     """Retrieve filtered alerts DataFrame from PostgreSQL."""
@@ -280,5 +281,6 @@ def get_alert_by_id(alert_id: int) -> dict:
         "analysis_context": row["analysis_context"] or "",
         "reasoning": row["reasoning"] or "",
         "human_feedback": row.get("human_feedback", False),
-        "corrected_classification": row.get("corrected_classification", None)
+        "corrected_classification": row.get("corrected_classification", None),
+        "shap_values": json.loads(row.get("engine1_shap_values")) if row.get("engine1_shap_values") else None
     }

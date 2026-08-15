@@ -53,6 +53,7 @@ class Alert(Base):
     reasoning        = Column(Text, nullable=True)
     human_feedback   = Column(Boolean, default=False, nullable=False, server_default="false")
     corrected_classification = Column(String(32), nullable=True)
+    engine1_shap_values = Column(Text, nullable=True)
 
     # Composite index for fast IP + time lookups (the hot query path)
     __table_args__ = (
@@ -79,7 +80,8 @@ def save_alert(
     engine_used: str = "Engine2",
     alerts_per_minute: int = 0,
     analysis_context: str = None,
-    reasoning: str = None
+    reasoning: str = None,
+    engine1_shap_values: str = None
 ):
     """Persist a processed alert to PostgreSQL."""
     if src_ip in [None, "None", "nan", "N/A", ""]:
@@ -98,7 +100,8 @@ def save_alert(
         engine_used=engine_used,
         alerts_per_minute=alerts_per_minute,
         analysis_context=analysis_context,
-        reasoning=reasoning
+        reasoning=reasoning,
+        engine1_shap_values=engine1_shap_values
     )
     try:
         with Session(engine) as session:
@@ -186,7 +189,8 @@ def get_all_alerts_df():
                 "analysis_context": r.analysis_context,
                 "reasoning": r.reasoning,
                 "human_feedback": r.human_feedback,
-                "corrected_classification": r.corrected_classification
+                "corrected_classification": r.corrected_classification,
+                "engine1_shap_values": r.engine1_shap_values
             })
         return pd.DataFrame(data)
     except Exception as e:

@@ -87,6 +87,29 @@
             </div>
             {% endif %}
 
+            {% if alert.shap_values %}
+            <div class="mb-4">
+                <label class="text-muted small text-uppercase mb-2 fw-bold"><i class="fa-solid fa-chart-bar text-primary me-1"></i>SHAP AI Explainability (Engine 1)</label>
+                <div class="p-3 bg-dark rounded border border-secondary text-light fs-6">
+                    <p class="small text-muted mb-3">Feature importance driving the ML prediction. Positive values pushed the AI toward Critical, negative values pushed it toward False Positive.</p>
+                    <ul class="list-group list-group-flush font-monospace small">
+                        {% for feature, impact in alert.shap_values.items() %}
+                        <li class="list-group-item bg-transparent d-flex justify-content-between align-items-center px-0 border-secondary">
+                            <span class="text-light">{{ feature }}</span>
+                            {% if impact > 0.05 %}
+                                <span class="badge bg-danger bg-opacity-25 text-danger border border-danger">+{{ "%.3f"|format(impact) }}</span>
+                            {% elif impact < -0.05 %}
+                                <span class="badge bg-success bg-opacity-25 text-success border border-success">{{ "%.3f"|format(impact) }}</span>
+                            {% else %}
+                                <span class="badge bg-secondary bg-opacity-25 text-secondary border border-secondary">{{ "%.3f"|format(impact) }}</span>
+                            {% endif %}
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
+
             <div class="mb-3">
                 <label class="text-muted small text-uppercase mb-1 fw-bold">Automated Remediation Action</label>
                 <div class="p-3 bg-dark rounded border border-secondary font-monospace text-light">
