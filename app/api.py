@@ -545,21 +545,21 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
             if rf_classe in ["Faux positif", "Informatif", "False Positive", "Informational"] and rf_proba >= 90.0:
                 elapsed = time.time() - t0
                 result = {
+                    "verdict":          "FALSE_POSITIVE",
                     "analysis_context": f"Alert evaluated by Engine 1 (ML pre-filter) based on text, time, and attack frequency. Classification: {rf_classe} with {rf_proba:.1f}% confidence.",
-                    "reasoning": f"[ENGINE 1] Instant ML filter (Confidence: {rf_proba:.1f}%, Time: {elapsed:.3f}s). Alert matches a classic background noise profile. Bypassing Engine 2 (Ollama) to save compute.",
+                    "reasoning":        f"[ENGINE 1] Instant ML filter (Confidence: {rf_proba:.1f}%, Time: {elapsed:.3f}s). Alert matches a classic background noise profile. Bypassing Engine 2 (Ollama) to save compute.",
                     "confidence_score": int(rf_proba),
-                    "classification": rf_classe,
-                    "attack_type": "Benign Traffic",
-                    "mitre_tactic": "N/A (Filtered)",
-                    "recommandation": "No action required. Filtered out by the ML pre-filter.",
-                    "automated_action": {"execute": False, "action_type": None, "target": None}
+                    "attack_type":      "Benign Traffic",
+                    "mitre_tactic":     "N/A (Filtered)",
+                    "recommandation":   "No action required. Filtered out by the ML pre-filter.",
+                    "automated_action": {"execute": False, "actions": []}
                 }
 
                 database.save_alert(
                     src_ip=src_ip,
                     description=description,
-                    classification=result["classification"],
-                    attack_type=result["attack_type"],
+                    classification=rf_classe,
+                    attack_type="Benign Traffic",
                     action_executed=None,
                     rule_level=level,
                     ai_confidence=rf_proba,
@@ -590,14 +590,29 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     # ── Deterministic IP Classification ────────────────────────────────────
     # NEVER trust the LLM for network topology decisions. Python's ipaddress
-    # module knows every RFC 1918/RFC 6598 range by heart.
+    # module is authoritative for RFC 1918 ranges.
+    # IMPORTANT: We do NOT use addr.is_reserved — that would incorrectly
+    # classify public documentation ranges like 203.0.113.0/24 (RFC 5737)
+    # as "internal". We only trust RFC 1918 + loopback + link-local.
+    PRIVATE_RANGES = [
+        ipaddress.ip_network("10.0.0.0/8"),
+        ipaddress.ip_network("172.16.0.0/12"),
+        ipaddress.ip_network("192.168.0.0/16"),
+        ipaddress.ip_network("127.0.0.0/8"),
+        ipaddress.ip_network("169.254.0.0/16"),  # link-local
+        ipaddress.ip_network("100.64.0.0/10"),   # CGNAT (Tailscale/VPN ranges)
+    ]
+
     def classify_ip(ip_str: str) -> str:
-        """Deterministically classifies an IP as internal, external, or unknown."""
+        """Deterministically classifies an IP as internal, external, or unknown.
+        Uses explicit RFC 1918 / RFC 6598 range checks only.
+        Does NOT use is_reserved to avoid false-positives on doc ranges like 203.0.113.x.
+        """
         if not ip_str or ip_str in ["None", "UNKNOWN", "N/A", ""]:
             return "unknown"
         try:
-            addr = ipaddress.ip_address(ip_str)
-            if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved:
+            addr = ipaddress.ip_address(ip_str.split(",")[0].strip())
+            if any(addr in net for net in PRIVATE_RANGES):
                 return "internal"
             return "external"
         except ValueError:
@@ -605,9 +620,9 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     ip_class = classify_ip(src_ip)
 
-    # Inject the deterministic IP classification into the LLM prompt so it can reason perfectly
+    # Inject the deterministic IP classification into the LLM prompt
     if ip_class != "unknown":
-        system_prompt += f"\n\n[NETWORK CONTEXT] Python has deterministically identified the src_ip ({src_ip}) as an {ip_class.upper()} IP. Use this fact in your reasoning."
+        system_prompt += f"\n\n[NETWORK CONTEXT] Python has deterministically identified the src_ip ({src_ip}) as an {ip_class.upper()} IP address (RFC 1918 check). Use this fact in your reasoning."
 
     # INJECTION TOTALE : Tout le JSON brut est envoye a Ollama
     system_prompt += f"\n\n[DONNEES COMPLETES DE L'ALERTE (JSON BRUT)]\n{json.dumps(payload, indent=2, default=str)}\nAnalyse TOUTES ces donnees sans exception. Utilise chaque champ pertinent pour ton raisonnement."
@@ -622,41 +637,89 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     if wazuh_truth.get("mitre_tactic"):
         result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
 
-    # ── Deterministic Action Override ─────────────────────────────────────
-    # The LLM classifies the THREAT. Python overrides the ACTION based on
-    # real network math. This is the final authority.
-    action = result.get("automated_action", {})
-    if isinstance(action, dict) and action.get("execute"):
-        ai_action = action.get("action_type", "")
+    # ── Build Blue Team JSON Schema ────────────────────────────────────────
+    # The LLM classifies the THREAT. Python builds the exact action schema
+    # the Blue Team requires. This is the final authority on all action fields.
 
+    # 1. Map classification → verdict
+    classification = result.get("classification", "Erreur")
+    verdict_map = {
+        "Critical":      "TRUE_POSITIVE",
+        "Critique":      "TRUE_POSITIVE",
+        "Suspicious":    "SUSPICIOUS",
+        "Suspect":       "SUSPICIOUS",
+        "Faux positif":  "FALSE_POSITIVE",
+        "False Positive":"FALSE_POSITIVE",
+        "Informatif":    "FALSE_POSITIVE",
+    }
+    verdict = verdict_map.get(classification, "UNKNOWN")
+
+    # 2. Build actions array deterministically
+    llm_action = result.get("automated_action", {})
+    execute = isinstance(llm_action, dict) and bool(llm_action.get("execute"))
+
+    actions = []
+    if execute:
         if ip_class == "external":
-            # External IP: always block-ip (nuke the entire IP)
-            action["action_type"] = "block-ip"
-            action["target"] = src_ip
-            action["port"] = extracted_port  # forensic metadata (may be None)
-        elif ip_class == "internal":
-            # Internal IP: isolate the endpoint, never block internal IPs
-            action["action_type"] = "isolate-endpoint"
-            action["target"] = src_ip
-            action["port"] = extracted_port
-        else:
-            # Unknown IP: cancel action, require human review
-            action["execute"] = False
-            action["action_type"] = None
-            action["target"] = None
-            action["port"] = None
+            # Always block the entire external attacker IP
+            actions.append({
+                "action_type": "BLOCK_IP",
+                "target": src_ip
+            })
+            # If a specific port was targeted, also block that port from this IP
+            if extracted_port:
+                actions.append({
+                    "action_type": "BLOCK_PORT",
+                    "target": src_ip,
+                    "port": extracted_port,
+                    "scope": "SOURCE_IP"  # block this port only FROM this attacker
+                })
 
-        result["automated_action"] = action
-        print(f"   🔒 [IP CLASS] {src_ip} → {ip_class} → action: {action.get('action_type')}")
+        elif ip_class == "internal":
+            # Internal compromised machine: isolate it, don't block the IP
+            actions.append({
+                "action_type": "ISOLATE_ENDPOINT",
+                "target": src_ip
+            })
+            # Still block the specific port if a targeted service was attacked
+            if extracted_port:
+                actions.append({
+                    "action_type": "BLOCK_PORT",
+                    "target": src_ip,
+                    "port": extracted_port,
+                    "scope": "SOURCE_IP"
+                })
+
+        else:
+            # Unknown IP: cancel automated action, require human review
+            execute = False
+
+    # 3. Assemble final Blue Team response
+    action_types_str = ", ".join(a["action_type"] for a in actions) if actions else None
+    print(f"   🔒 [IP CLASS] {src_ip} → {ip_class} → verdict: {verdict} → actions: {action_types_str or 'none'}")
+
+    blue_team_result = {
+        "verdict":          verdict,
+        "confidence_score": result.get("confidence_score", 0),
+        "attack_type":      result.get("attack_type", "Unknown"),
+        "mitre_tactic":     result.get("mitre_tactic", "N/A"),
+        "analysis_context": result.get("analysis_context", ""),
+        "reasoning":        result.get("reasoning", ""),
+        "recommandation":   result.get("recommandation", ""),
+        "automated_action": {
+            "execute": execute,
+            "actions": actions
+        }
+    }
 
     # Save the decision into memory
     try:
         database.save_alert(
             src_ip=src_ip,
             description=description,
-            classification=result.get("classification", "Erreur"),
+            classification=classification,
             attack_type=result.get("attack_type", "Inconnu"),
-            action_executed=result.get("automated_action", {}).get("action_type"),
+            action_executed=action_types_str,
             rule_level=level,
             ai_confidence=result.get("confidence_score", 0.0),
             mitre_tactic=result.get("mitre_tactic", "N/A"),
@@ -669,5 +732,5 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Database save failed: {str(e)}")
 
-    return result
+    return blue_team_result
 
