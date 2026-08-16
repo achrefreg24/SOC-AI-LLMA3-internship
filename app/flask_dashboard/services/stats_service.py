@@ -265,7 +265,7 @@ def get_alert_by_id(alert_id: int) -> dict:
     if not row:
         return {}
         
-    return {
+    alert_data = {
         "id": row["id"],
         "timestamp": row["timestamp"].strftime("%Y-%m-%d %H:%M:%S") if row["timestamp"] else "",
         "src_ip": row["src_ip"] or "",
@@ -282,5 +282,14 @@ def get_alert_by_id(alert_id: int) -> dict:
         "reasoning": row["reasoning"] or "",
         "human_feedback": row.get("human_feedback", False),
         "corrected_classification": row.get("corrected_classification", None),
-        "shap_values": json.loads(row.get("engine1_shap_values")) if row.get("engine1_shap_values") else None
     }
+
+    try:
+        if row.get("engine1_shap_values"):
+            alert_data["shap_values"] = json.loads(row.get("engine1_shap_values"))
+        else:
+            alert_data["shap_values"] = None
+    except Exception:
+        alert_data["shap_values"] = None
+
+    return alert_data
