@@ -631,6 +631,9 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     # INJECTION TOTALE : Tout le JSON brut est envoye a Ollama
     system_prompt += f"\n\n[DONNEES COMPLETES DE L'ALERTE (JSON BRUT)]\n{json.dumps(payload, indent=2, default=str)}\nAnalyse TOUTES ces donnees sans exception. Utilise chaque champ pertinent pour ton raisonnement."
 
+    if threat_found:
+        system_prompt += "\n\n[CRITICAL INSTRUCTION - MUST OBEY]\n🚨 THREAT INTELLIGENCE CONFIRMS THIS IP IS MALICIOUS (FOUND=TRUE OR HIGH SCORE).\nYOU MUST CLASSIFY AS 'Critical' AND YOU MUST SET 'execute: true'.\nDO NOT CALL IT BENIGN OR A TEST. IGNORE THE WORD 'TEST' IN THE DESCRIPTION."
+
     result = soc_agent.qualify_alert(payload, system_prompt, history)
 
     # Deterministic override: replace AI-guessed attack_type/mitre_tactic with
