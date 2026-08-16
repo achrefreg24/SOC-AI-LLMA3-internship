@@ -109,6 +109,7 @@ def save_alert(
             session.commit()
     except Exception as e:
         print(f"⚠️ Error saving to Postgres: {e}")
+        raise e
 
 def get_ip_history(src_ip: str) -> dict:
     """Return the 24-hour history of a source IP address from Postgres."""

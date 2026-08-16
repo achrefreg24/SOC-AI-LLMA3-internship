@@ -650,21 +650,24 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
         print(f"   🔒 [IP CLASS] {src_ip} → {ip_class} → action: {action.get('action_type')}")
 
     # Save the decision into memory
-    database.save_alert(
-        src_ip=src_ip,
-        description=description,
-        classification=result.get("classification", "Erreur"),
-        attack_type=result.get("attack_type", "Inconnu"),
-        action_executed=result.get("automated_action", {}).get("action_type"),
-        rule_level=level,
-        ai_confidence=result.get("confidence_score", 0.0),
-        mitre_tactic=result.get("mitre_tactic", "N/A"),
-        engine_used="Engine2",
-        alerts_per_minute=alerts_per_minute,
-        analysis_context=result.get("analysis_context", ""),
-        reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else ""),
-        engine1_shap_values=engine1_shap_values
-    )
+    try:
+        database.save_alert(
+            src_ip=src_ip,
+            description=description,
+            classification=result.get("classification", "Erreur"),
+            attack_type=result.get("attack_type", "Inconnu"),
+            action_executed=result.get("automated_action", {}).get("action_type"),
+            rule_level=level,
+            ai_confidence=result.get("confidence_score", 0.0),
+            mitre_tactic=result.get("mitre_tactic", "N/A"),
+            engine_used="Engine2",
+            alerts_per_minute=alerts_per_minute,
+            analysis_context=result.get("analysis_context", ""),
+            reasoning=result.get("reasoning", "") + (f"\n\nRecommendation: {result['recommandation']}" if result.get("recommandation") else ""),
+            engine1_shap_values=engine1_shap_values
+        )
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Database save failed: {str(e)}")
 
     return result
 
