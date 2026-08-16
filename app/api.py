@@ -151,19 +151,23 @@ def debug_status():
 
 
 # --- Schema de reponse uniquement (pas de schema de requete - on accepte TOUT) ---
+class ActionDetail(BaseModel):
+    action_type: str
+    target: str
+    port: Optional[int] = None
+    scope: Optional[str] = None
+
 class AutomatedAction(BaseModel):
     execute: bool
-    action_type: Optional[str] = None
-    target: Optional[str] = None
-    port: Optional[int] = None
+    actions: List[ActionDetail] = []
 
 class AlertResponse(BaseModel):
-    analysis_context: str
-    reasoning: str
+    verdict: str
     confidence_score: int
-    classification: str
     attack_type: str
     mitre_tactic: str
+    analysis_context: str
+    reasoning: str
     recommandation: str
     automated_action: AutomatedAction
 
