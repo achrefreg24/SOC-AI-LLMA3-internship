@@ -641,9 +641,16 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     if wazuh_truth.get("mitre_tactic"):
         result["mitre_tactic"] = wazuh_truth["mitre_tactic"]
 
-    # ── Build Blue Team JSON Schema ────────────────────────────────────────
-    # The LLM classifies the THREAT. Python builds the exact action schema
-    # the Blue Team requires. This is the final authority on all action fields.
+    # ── Deterministic Action Override (Blue Team Rules) ─────────────────────
+    # If Threat Intelligence explicitly flags the IP as malicious, we NEVER trust 
+    # the LLM if it hallucinates a False Positive (e.g., due to the word "test").
+    llm_action = result.get("automated_action", {})
+    execute = isinstance(llm_action, dict) and bool(llm_action.get("execute"))
+
+    if threat_found:
+        result["classification"] = "Critical"
+        execute = True
+        print("   ⚠️ [THREAT INTEL OVERRIDE] LLM decision overridden due to positive Threat Intel match.")
 
     # 1. Map classification → verdict
     classification = result.get("classification", "Erreur")
@@ -659,9 +666,6 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     verdict = verdict_map.get(classification, "UNKNOWN")
 
     # 2. Build actions array deterministically
-    llm_action = result.get("automated_action", {})
-    execute = isinstance(llm_action, dict) and bool(llm_action.get("execute"))
-
     actions = []
     if execute:
         if ip_class == "external":
