@@ -306,13 +306,12 @@ python tests/test_blue_team.py
 
 This project was developed as a 3rd-year engineering internship at **Tunisie Telecom (TT)**, Tunisia.
 
-- **Original Architecture & Core AI:** Built entirely by Reguiai Achref.
-- **Frontend Dashboard:** Contributed to by [Insert Girl's Name].
+- **Original Architecture & Core AI:** Built by Reguiai Achref.
 
 **License:** Proprietary Internship License.  
-Tunisie Telecom retains economic rights. The original authors retain all moral rights. **Any future modifications or academic presentations based on this repository must explicitly preserve and cite the CONTRIBUTORS.md file.** Claiming authorship over the core architecture without proper attribution is strictly prohibited.
+Tunisie Telecom retains economic rights. The original author retains all moral rights. Any future modifications or academic presentations based on this repository must maintain the license and acknowledge the original authorship.
 
-See [CONTRIBUTORS.md](./CONTRIBUTORS.md) and [LICENSE](./LICENSE) for full details.
+See [LICENSE](./LICENSE) for full details.
 
 ---
 

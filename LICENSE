@@ -1,4 +1,4 @@
-﻿# PROPRIETARY INTERNSHIP LICENSE
+# PROPRIETARY INTERNSHIP LICENSE
 
 **Copyright (c) 2026 Reguiai Achref & Tunisie Telecom**
 
@@ -9,11 +9,8 @@ Tunisie Telecom holds the economic rights to this project. The company may use, 
 
 ## 2. Moral Rights & Authorship (Droit Moral)
 Under intellectual property law, the original author (Reguiai Achref) retains all inalienable Moral Rights to this work.
-- **Attribution:** Any future modifications, academic presentations, or internal deployments of this codebase MUST preserve the CONTRIBUTORS.md file. 
-- **Academic Integrity:** Future interns or students working on this codebase may claim credit ONLY for the specific modifications they introduce. Claiming authorship over the core Dual-Engine architecture, MLOps pipeline, or deterministic overrides built by the original author is strictly prohibited and constitutes academic fraud.
+- **Attribution:** Any future modifications, academic presentations, or internal deployments of this codebase MUST maintain this license file and acknowledge the original authorship.
 
 ## 3. Commercial & Public Restrictions
-- This software may NOT be sold, commercialized, or packaged as a SaaS offering by any individual (including future interns or employees) for personal financial gain.
+- This software may NOT be sold, commercialized, or packaged as a SaaS offering by any individual for personal financial gain.
 - Distribution of this source code outside of Tunisie Telecom's internal network or approved academic repositories is prohibited without written consent.
-
-By modifying or utilizing this codebase, you agree to respect the detailed authorship breakdown provided in CONTRIBUTORS.md.
