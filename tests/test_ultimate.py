@@ -38,6 +38,8 @@ payload = {
       "data": {
         "srcip": "45.120.216.232",
         "dstip": "100.64.0.20",
+        "srcport": "54321",
+        "dstport": "22",
         "proto": "TCP"
       },
       "full_log": "Suricata: Alert - test enrichment réel from 45.120.216.232"

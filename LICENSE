@@ -1,83 +1,19 @@
-Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+﻿# PROPRIETARY INTERNSHIP LICENSE
 
-Copyright (c) 2026 Reguiai Achref
+**Copyright (c) 2026 Reguiai Achref & Tunisie Telecom**
 
-This work was created exclusively as part of an internship at Tunisie Telecom (TT),
-Tunisia, during the period of July–August 2026.
+This codebase, titled "SOC AI Agent", was developed during a 3rd-year engineering internship at Tunisie Telecom (July - August 2026).
 
-=======================================================================
-CREATIVE COMMONS CORPORATION IS NOT A LAW FIRM AND DOES NOT PROVIDE
-LEGAL SERVICES. DISTRIBUTION OF THIS LICENSE DOES NOT CREATE AN
-ATTORNEY-CLIENT RELATIONSHIP.
-=======================================================================
+## 1. Corporate Rights (Tunisie Telecom)
+Tunisie Telecom holds the economic rights to this project. The company may use, modify, deploy, and distribute this software internally as part of its operations without restriction.
 
-By exercising the Licensed Rights (defined below), You accept and agree
-to be bound by the terms and conditions of this Creative Commons
-Attribution-NonCommercial-NoDerivatives 4.0 International Public License
-("Public License").
+## 2. Moral Rights & Authorship (Droit Moral)
+Under intellectual property law, the original author (Reguiai Achref) retains all inalienable Moral Rights to this work.
+- **Attribution:** Any future modifications, academic presentations, or internal deployments of this codebase MUST preserve the CONTRIBUTORS.md file. 
+- **Academic Integrity:** Future interns or students working on this codebase may claim credit ONLY for the specific modifications they introduce. Claiming authorship over the core Dual-Engine architecture, MLOps pipeline, or deterministic overrides built by the original author is strictly prohibited and constitutes academic fraud.
 
-You are free to:
-  Share — copy and redistribute the material in any medium or format.
+## 3. Commercial & Public Restrictions
+- This software may NOT be sold, commercialized, or packaged as a SaaS offering by any individual (including future interns or employees) for personal financial gain.
+- Distribution of this source code outside of Tunisie Telecom's internal network or approved academic repositories is prohibited without written consent.
 
-Under the following terms:
-  Attribution   — You must give appropriate credit to the original author
-                  (Reguiai Achref), provide a link to the license, and
-                  indicate if changes were made.
-
-  NonCommercial — You may not use the material for commercial purposes.
-                  This includes but is not limited to: selling the software,
-                  incorporating it into a commercial product, or using it
-                  in a production environment for financial gain.
-
-  NoDerivatives — If you remix, transform, or build upon the material,
-                  you may not distribute the modified material.
-
-No additional restrictions — You may not apply legal terms or technological
-measures that legally restrict others from doing anything the license permits.
-
-=======================================================================
-ADDITIONAL TERMS — INTERNSHIP PROJECT NOTICE
-=======================================================================
-
-This project — SOC AI Agent (Enterprise Dual-Engine Security Operations
-Center with AI) — was developed solely as part of a 3rd-year engineering
-internship at Tunisie Telecom, Tunis, Tunisia.
-
-Any use of this codebase outside of the original author's (Reguiai Achref's)
-academic review, evaluation, or personal study is strictly prohibited without
-the express written permission of the author. Using this work as the basis
-for another student's internship, capstone project, or academic submission
-without explicit attribution and permission is a violation of academic
-integrity and this license.
-
-CONTINUATION WORK NOTICE: Any individual who receives, inherits, or is
-assigned this codebase for continued development (e.g., a subsequent intern
-or employee) is building upon the original work of Reguiai Achref. Such
-individuals may NOT claim original authorship of the foundational
-architecture, dual-engine pipeline, ML/LLM integration, RAG system,
-deterministic override layer, or any code written prior to their involvement.
-The git commit history serves as the authoritative, timestamped, and
-cryptographically verified record of authorship for all contributions.
-
-PORTFOLIO AND CV CLAUSE: Presenting this project — or any derivative of
-it — as one's own original work in a CV, portfolio, GitHub profile, job
-application, or academic defense (soutenance) without prominently crediting
-Reguiai Achref as the original architect constitutes fraud and a violation
-of this license.
-
-Commercial deployment, SaaS offerings, productisation, or resale of
-this software or any substantial portion of it is STRICTLY FORBIDDEN.
-
-Any entity or individual claiming ownership, authorship, or intellectual
-property rights over this work — other than Reguiai Achref — is acting
-fraudulently.
-
-ENFORCEMENT: Violations of this license — including unauthorized
-distribution of modified copies — will be reported via GitHub DMCA
-takedown procedures and, where applicable, to the relevant academic
-institution's disciplinary board.
-
-=======================================================================
-FULL LICENSE TEXT:
-https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
-=======================================================================
+By modifying or utilizing this codebase, you agree to respect the detailed authorship breakdown provided in CONTRIBUTORS.md.

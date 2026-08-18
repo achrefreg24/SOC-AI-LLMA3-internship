@@ -1,0 +1,63 @@
+SOC AI Agent - Project Summary
+Project Overview
+The SOC AI Agent is an enterprise-grade, AI-powered Security Operations Center system built for Tunisie Telecom. It automates Tier-1 SOC analyst triage by ingesting real-time security alerts, classifying threats, and executing defensive actions.
+
+Key Characteristics:
+
+100% On-Premise: All AI processing happens locally using LLaMA 3 via Ollama
+Dual-Engine Architecture: Combines fast ML pre-filtering with deep LLM analysis
+Privacy-First: No data leaves the network
+Production-Ready: Uses PostgreSQL, Redis, and enterprise-grade servers
+What It Does
+The system processes security alerts through this pipeline:
+
+Ingestion: Receives enriched JSON alerts from N8N workflow (Wazuh SIEM → MISP → OpenCTI → N8N → This API)
+Dual-Engine Classification:
+Engine 1 (XGBoost + MiniLM NLP): Filters obvious false positives in <50ms
+Engine 2 (LLaMA 3 via Ollama): Performs deep reasoning for complex threats
+Deterministic Action Selection: Python code (not AI) decides actions based on RFC 1918 IP classification
+Automated Response: Returns block-ip, isolate-endpoint, or null to N8N for execution
+Enterprise Dashboard: Flask-based web interface for monitoring, search, and human feedback
+Active Learning: Human corrections retrain the ML model automatically
+Methods and Technologies Used
+AI/ML Components
+Engine 1 (Fast Pre-filter): XGBoost classifier + sentence-transformers (MiniLM-L6-v2) for semantic embeddings
+Engine 2 (Deep Analysis): LLaMA 3 via Ollama (local LLM) with RAG (Retrieval-Augmented Generation)
+RAG System: ChromaDB vector database for semantic playbook retrieval
+Knowledge Base: 13 SOC playbooks stored in JSON for context-aware analysis
+Core Technologies
+API: FastAPI + Uvicorn (Python 3.11)
+Dashboard: Flask + Waitress WSGI + Bootstrap 5
+Database: PostgreSQL + SQLAlchemy for persistent storage
+Cache: Redis for O(1) alert velocity tracking
+IP Classification: Python ipaddress module (RFC 1918/6598 compliant)
+Security Methods
+Deterministic Overrides: Python code overrides LLM for critical decisions (IP classification, attack types)
+MITRE ATT&CK Mapping: Automatic tactic extraction from Wazuh rules + LLM fallback
+Threat Intel Integration: Parses MISP events and OpenCTI scores
+Hallucination Shield: Regex JSON extraction, context truncation, confidence validation
+MLOps Pipeline
+Active Learning: Human-in-the-loop feedback system
+Model Retraining: retrain_engine1.py retrains XGBoost with corrected labels
+Knowledge Distillation: Transfers knowledge from LLM to ML model
+Drift Monitoring: Tracks model performance degradation
+Project Structure
+app/
+├── api.py                    # Main FastAPI endpoint (dual-engine logic)
+├── database.py               # PostgreSQL schema & queries
+├── agent/
+│   ├── soc_agent.py          # LLaMA 3 classification engine
+│   ├── rag_module.py         # ChromaDB semantic search
+│   └── soc_playbooks.json    # SOC playbook knowledge base
+└── flask_dashboard/          # Enterprise web interface
+data/
+├── models/                   # Trained XGBoost models (.pkl)
+└── chroma_db/                # Vector database index
+mlops/                        # Retraining & MLOps pipelines
+tests/                        # Stress tests & validation
+Automated Actions
+The system returns three deterministic action types (decided by Python, not AI):
+
+block-ip: For external IPs (iptables firewall blocking)
+isolate-endpoint: For internal IPs (Wazuh Active Response)
+null: No action for suspicious/false positive alerts
