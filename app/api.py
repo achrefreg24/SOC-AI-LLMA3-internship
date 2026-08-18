@@ -683,39 +683,44 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
     # 2. Build actions array deterministically
     actions = []
     if execute:
-        if ip_class == "external":
-            # Always block the entire external attacker IP
-            actions.append({
-                "action_type": "BLOCK_IP",
-                "target": src_ip
-            })
-            # If a specific port was targeted, also block that port from this IP
-            if extracted_port:
-                actions.append({
-                    "action_type": "BLOCK_PORT",
-                    "target": src_ip,
-                    "port": extracted_port,
-                    "scope": "SOURCE_IP"  # block this port only FROM this attacker
-                })
-
-        elif ip_class == "internal":
-            # Internal compromised machine: isolate it, don't block the IP
-            actions.append({
-                "action_type": "ISOLATE_ENDPOINT",
-                "target": src_ip
-            })
-            # Still block the specific port if a targeted service was attacked
-            if extracted_port:
-                actions.append({
-                    "action_type": "BLOCK_PORT",
-                    "target": src_ip,
-                    "port": extracted_port,
-                    "scope": "SOURCE_IP"
-                })
-
+        # Check if the blue team context explicitly asks to bypass Python logic for debugging
+        if bt_context and "DEBUG_BYPASS_ACTIONS" in bt_context:
+            print("   ⚠️ [DEBUG] Bypassing deterministic Python actions. Trusting LLM actions exactly as requested.")
+            actions = llm_action.get("actions", [])
         else:
-            # Unknown IP: cancel automated action, require human review
-            execute = False
+            if ip_class == "external":
+                # Always block the entire external attacker IP
+                actions.append({
+                    "action_type": "BLOCK_IP",
+                    "target": src_ip
+                })
+                # If a specific port was targeted, also block that port from this IP
+                if extracted_port:
+                    actions.append({
+                        "action_type": "BLOCK_PORT",
+                        "target": src_ip,
+                        "port": extracted_port,
+                        "scope": "SOURCE_IP"  # block this port only FROM this attacker
+                    })
+
+            elif ip_class == "internal":
+                # Internal compromised machine: isolate it, don't block the IP
+                actions.append({
+                    "action_type": "ISOLATE_ENDPOINT",
+                    "target": src_ip
+                })
+                # Still block the specific port if a targeted service was attacked
+                if extracted_port:
+                    actions.append({
+                        "action_type": "BLOCK_PORT",
+                        "target": src_ip,
+                        "port": extracted_port,
+                        "scope": "SOURCE_IP"
+                    })
+
+            else:
+                # Unknown IP: cancel automated action, require human review
+                execute = False
 
     # 3. Assemble final Blue Team response
     action_types_str = ", ".join(a["action_type"] for a in actions) if actions else None
