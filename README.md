@@ -12,9 +12,7 @@
 > Ingests real-time Wazuh SIEM alerts enriched with MISP and OpenCTI threat intelligence,  
 > qualifies them using a two-stage ML + LLM pipeline, and executes automated defensive actions.
 
-**Original Architecture & Lead Development by [Reguiai Achref](https://github.com/achrefreg24) — 3rd Year Engineering Internship @ Tunisie Telecom, 2026**
-
-*(Please see CONTRIBUTORS.md for a complete breakdown of authorship and contributions)*
+**Lead Development by [Reguiai Achref](https://github.com/achrefreg24) — 3rd Year Engineering Internship @ Tunisie Telecom, 2026**
 
 </div>
 
