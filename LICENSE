@@ -43,7 +43,27 @@ This project — SOC AI Agent (Enterprise Dual-Engine Security Operations
 Center with AI) — was developed solely as part of a 3rd-year engineering
 internship at Tunisie Telecom, Tunis, Tunisia.
 
-Any use of this codebase outside of the original author's (Reguiai Achref's) academic review, evaluation, or personal study is strictly prohibited without the express written permission of the author. Using this work as the basis for another student's internship, capstone project, or academic submission without explicit attribution and permission is a violation of academic integrity and this license.
+Any use of this codebase outside of the original author's (Reguiai Achref's)
+academic review, evaluation, or personal study is strictly prohibited without
+the express written permission of the author. Using this work as the basis
+for another student's internship, capstone project, or academic submission
+without explicit attribution and permission is a violation of academic
+integrity and this license.
+
+CONTINUATION WORK NOTICE: Any individual who receives, inherits, or is
+assigned this codebase for continued development (e.g., a subsequent intern
+or employee) is building upon the original work of Reguiai Achref. Such
+individuals may NOT claim original authorship of the foundational
+architecture, dual-engine pipeline, ML/LLM integration, RAG system,
+deterministic override layer, or any code written prior to their involvement.
+The git commit history serves as the authoritative, timestamped, and
+cryptographically verified record of authorship for all contributions.
+
+PORTFOLIO AND CV CLAUSE: Presenting this project — or any derivative of
+it — as one's own original work in a CV, portfolio, GitHub profile, job
+application, or academic defense (soutenance) without prominently crediting
+Reguiai Achref as the original architect constitutes fraud and a violation
+of this license.
 
 Commercial deployment, SaaS offerings, productisation, or resale of
 this software or any substantial portion of it is STRICTLY FORBIDDEN.
@@ -51,6 +71,11 @@ this software or any substantial portion of it is STRICTLY FORBIDDEN.
 Any entity or individual claiming ownership, authorship, or intellectual
 property rights over this work — other than Reguiai Achref — is acting
 fraudulently.
+
+ENFORCEMENT: Violations of this license — including unauthorized
+distribution of modified copies — will be reported via GitHub DMCA
+takedown procedures and, where applicable, to the relevant academic
+institution's disciplinary board.
 
 =======================================================================
 FULL LICENSE TEXT:
