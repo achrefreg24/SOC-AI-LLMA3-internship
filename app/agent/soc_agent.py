@@ -13,7 +13,12 @@ import requests
 from app.agent.rag_module import get_rag_context_vector
 import pandas as pd
 
-OLLAMA_URL = "http://localhost:11434/api/chat"
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
 MODEL_NAME = "llama3"
 VALID_LABELS = ["Critical", "Suspicious", "Faux positif"]
 DEBUG_MODE = True  # Set to False to disable the detailed terminal logs
@@ -159,7 +164,7 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
     if rag_context:
         system_prompt += rag_context
 
-    url = "http://localhost:11434/api/chat"
+
 
     # Truncate payload if too large to prevent Ollama context overflow (8192 tokens)
     payload_json = json.dumps(alert_data, ensure_ascii=False)
@@ -252,19 +257,11 @@ def qualify_alert(alert_data: dict, system_prompt: str, history: dict = None) ->
         if DEBUG_MODE:
             action_icon = "🚨 AUTO-ACTION" if action.get("execute") else "📋 No action"
             print(f"\n{'='*70}")
-            print(f"🧠 [ENGINE 2] {classification} ({confidence_score}%) | {attack_type} | {mitre_tactic} | {action_icon}")
-            print(f"   💬 Reasoning: {reasoning[:350]}")
-            print(f"   📤 LLM Raw Decision (before Python deterministic override):")
-            print(f"      Classification : {classification}")
-            print(f"      Confidence     : {confidence_score}%")
-            print(f"      Attack Type    : {attack_type}")
-            print(f"      MITRE Tactic   : {mitre_tactic}")
-            print(f"      Recommendation : {recommandation[:150]}")
-            print(f"      LLM Execute    : {action.get('execute')}")
-            print(f"      LLM Action     : {action.get('action_type', 'N/A')}")
-            print(f"      LLM Target     : {action.get('target', 'N/A')}")
-            print(f"      LLM Port       : {action.get('port', 'N/A')}")
-            print(f"   ⚙️  (Final actions built by Python: see [IP CLASS] log below)")
+            print(f"🧠 [ENGINE 2] {classification} ({confidence_score}%) | {attack_type} | {action_icon}")
+            print(f"   📍 MITRE    : {mitre_tactic}")
+            print(f"   💬 Reason   : {reasoning[:250]}...")
+            print(f"   💡 Advice   : {recommandation[:150]}")
+            print(f"   ⚙️  Python override will finalize actions below.")
             print(f"{'='*70}")
 
         return result

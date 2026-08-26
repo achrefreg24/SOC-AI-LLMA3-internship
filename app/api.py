@@ -33,7 +33,9 @@ database.init_db()
 
 # Initialisation Redis (Fail-safe)
 try:
-    redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+    redis_host = os.environ.get("REDIS_HOST", "localhost")
+    redis_port = int(os.environ.get("REDIS_PORT", 6379))
+    redis_client = redis.Redis(host=redis_host, port=redis_port, db=0, decode_responses=True)
     redis_client.ping()
     print("✅ Connecte a Redis (Velocity Tracking).")
 except redis.ConnectionError:
@@ -724,7 +726,16 @@ async def qualifier_alerte(request: Request, disable_ml: bool = False):
 
     # 3. Assemble final Blue Team response
     action_types_str = ", ".join(a["action_type"] for a in actions) if actions else None
-    print(f"   🔒 [IP CLASS] {src_ip} → {ip_class} → verdict: {verdict} → actions: {action_types_str or 'none'}")
+    print(f"   🔒 [DETERMINISTIC ENGINE] IP Classification & Action Builder")
+    print(f"      Source IP : {src_ip}")
+    print(f"      IP Class  : {ip_class.upper()}")
+    print(f"      Verdict   : {verdict}")
+    print(f"      Actions   : {action_types_str or 'none'}")
+    if actions:
+        for i, a in enumerate(actions):
+            port_str = f" | Port: {a.get('port')}" if a.get('port') else ""
+            scope_str = f" | Scope: {a.get('scope')}" if a.get('scope') else ""
+            print(f"        [{i+1}] {a['action_type']} → {a.get('target', 'N/A')}{port_str}{scope_str}")
 
     blue_team_result = {
         "verdict":          verdict,

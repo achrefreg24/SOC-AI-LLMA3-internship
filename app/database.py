@@ -9,6 +9,8 @@ Connection: postgresql://soc_user:soc_secret@localhost:5432/soc_db
 (Requires PostgreSQL to be running on localhost:5432)
 """
 
+import os
+from dotenv import load_dotenv
 import datetime
 from sqlalchemy import (
     create_engine, Column, Integer, String, Float, Text,
@@ -18,8 +20,10 @@ from sqlalchemy.orm import DeclarativeBase, Session
 from sqlalchemy.pool import QueuePool
 import pandas as pd
 
-# ── Connection Config ─────────────────────────────────────────────────────────
-DB_URL = "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db"
+load_dotenv()
+
+# 🗄️ Connection Config 🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️
+DB_URL = os.environ.get("DB_URL", "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db")
 
 engine = create_engine(
     DB_URL,
