@@ -23,7 +23,9 @@ import pandas as pd
 load_dotenv()
 
 # 🗄️ Connection Config 🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️🗄️
-DB_URL = os.environ.get("DB_URL", "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db")
+DB_URL = os.environ.get("DB_URL")
+if not DB_URL:
+    raise ValueError("DB_URL environment variable is not set. Please configure your .env file.")
 
 engine = create_engine(
     DB_URL,

@@ -18,7 +18,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434/api/chat")
+OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA_URL = f"{OLLAMA_HOST}/api/chat"
 MODEL_NAME = "llama3"
 VALID_LABELS = ["Critical", "Suspicious", "Faux positif"]
 DEBUG_MODE = True  # Set to False to disable the detailed terminal logs
