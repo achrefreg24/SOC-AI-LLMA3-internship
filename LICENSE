@@ -1,16 +1,75 @@
-# PROPRIETARY INTERNSHIP LICENSE
+PROPRIETARY AND ACADEMIC USE LICENSE
+====================================
 
-**Copyright (c) 2026 Reguiai Achref, Ines Fehri & Tunisie Telecom**
+Copyright (c) 2026 Reguiai Achref, Ines Fehri. All Rights Reserved.
 
-This codebase, titled "SOC AI Agent", was developed during a 3rd-year engineering internship at Tunisie Telecom (July - August 2026).
+This software, titled "SOC AI Agent", was developed during engineering
+internships at Tunisie Telecom (July - August 2026) under the supervision
+of Mr. Ghazi Ouesleti.
 
-## 1. Corporate Rights (Tunisie Telecom)
-Tunisie Telecom holds the economic rights to this project. The company may use, modify, deploy, and distribute this software internally as part of its operations without restriction.
 
-## 2. Moral Rights & Authorship (Droit Moral)
-Under intellectual property law, the original authors (Reguiai Achref, Ines Fehri) retain all inalienable Moral Rights to this work.
-- **Attribution:** Any future modifications, academic presentations, or internal deployments of this codebase MUST maintain this license file and acknowledge the original authorship.
+1. CORPORATE USE RIGHTS
+   Tunisie Telecom is granted a perpetual, non-exclusive, royalty-free
+   right to use, modify, deploy, and distribute this software internally
+   as part of its corporate security operations.
 
-## 3. Commercial & Public Restrictions
-- This software may NOT be sold, commercialized, or packaged as a SaaS offering by any individual for personal financial gain.
-- Distribution of this source code outside of Tunisie Telecom's internal network or approved academic repositories is prohibited without written consent.
+
+2. AUTHORSHIP & INTERNATIONAL MORAL RIGHTS
+   Under the Berne Convention for the Protection of Literary and Artistic
+   Works and applicable international intellectual property laws, the
+   original authors retain all inalienable Moral Rights to this work.
+   These rights are perpetual and non-waivable.
+
+   To ensure strict academic and professional integrity, the precise
+   authorship of this software's components is legally defined as follows:
+
+   Reguiai Achref — Lead Developer & AI Architect
+       Authored the Dual-Engine AI architecture (XGBoost + LLaMA 3), 
+       FastAPI backend, RAG system (ChromaDB), deterministic action logic,
+       SHAP explainability, PSI drift monitoring, Active Learning pipeline,
+       database schema, Redis integration, N8N payload integration, and 
+       the core Blue Team data routing.
+
+   Ines Fehri — Frontend & AI Engineer
+       Authored the Flask dashboard application, including Blueprint
+       routing, Jinja2 templates, UI/UX design, Chart.js visualizations,
+       and DataTables integration. Co-developed the initial Machine 
+       Learning classification pipeline (Random Forest), led the dataset 
+       cleaning and feature engineering, and collaborated on the early 
+       research and deployment of the Engine 2 LLM (Ollama).
+
+
+3. PUBLIC DISPLAY & PORTFOLIO RIGHTS
+   This software is strictly PROPRIETARY. It is NOT open-source software
+   (such as MIT or GPL). However, the original authors are granted the
+   right to host this codebase on public or private repositories solely
+   for academic evaluation, portfolio demonstration, and career development.
+
+
+4. COMMERCIAL & THIRD-PARTY RESTRICTIONS
+   Any third party (excluding Tunisie Telecom) who accesses this code via
+   public repositories is strictly prohibited from copying, using,
+   modifying, distributing, or commercializing this software. It may NOT
+   be packaged as a SaaS offering or used for financial gain.
+
+
+5. ACADEMIC INTEGRITY & DERIVATIVE WORKS
+   Any person modifying, extending, or presenting this codebase in an
+   academic or professional setting (including internship reports, theses,
+   and soutenances) MUST maintain this LICENSE file in its entirety. 
+   
+   Modifying or extending this codebase does not grant authorship over the
+   pre-existing work. Contributors may only claim credit for the specific
+   code they personally wrote. Presenting pre-existing work authored by
+   others as one's own constitutes a violation of this license and standard
+   academic integrity policies.
+
+
+6. DISCLAIMER OF WARRANTY
+   THIS SOFTWARE IS PROVIDED BY THE AUTHORS "AS IS" AND ANY EXPRESS OR
+   IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+   WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+   DISCLAIMED. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY DIRECT,
+   INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED
+   OF THE POSSIBILITY OF SUCH DAMAGE.
