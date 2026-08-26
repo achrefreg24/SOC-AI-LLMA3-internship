@@ -27,7 +27,11 @@ from sentence_transformers import SentenceTransformer
 from sqlalchemy import create_engine
 
 # ── Config ────────────────────────────────────────────────────────────────────
-DB_URL = "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db"
+import sys
+import os
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from app.database import DB_URL
 MODELS_DIR    = Path(__file__).parent.parent / "data" / "models"
 MODELS_DIR.mkdir(exist_ok=True)
 

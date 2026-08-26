@@ -7,7 +7,11 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from sqlalchemy import create_engine
 from app.database import Base, Alert
 
-DB_URL = "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db"
+import sys
+import os
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from app.database import DB_URL
 engine = create_engine(DB_URL)
 
 def migrate():

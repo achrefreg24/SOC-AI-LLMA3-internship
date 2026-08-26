@@ -4,7 +4,11 @@ import datetime
 
 # ── Config ────────────────────────────────────────────────────────────────────
 CSV_PATH = "dataset_ready_for_ai.csv"
-DB_URL = "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db"
+import sys
+import os
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent))
+from app.database import DB_URL
 
 print("=" * 60)
 print("  MLOps: Migrating CSV dataset to PostgreSQL")

@@ -24,7 +24,7 @@ from pathlib import Path
 from sqlalchemy import create_engine, text
 
 # ── Config ─────────────────────────────────────────────────────────────────────
-DB_URL       = "postgresql+psycopg2://soc_user:soc_secret@localhost:5432/soc_db"
+DB_URL       = os.environ.get("DB_URL")
 DATASET_PATH = Path("dataset_ready_for_ai.csv")
 MIN_CONFIDENCE = 85.0   # Only distill decisions the LLM was confident about
 MIN_NEW_ROWS   = 5      # Only retrain if we have at least 5 new rows to add
