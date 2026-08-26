@@ -1,0 +1,72 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Blue Team DB - SOC AI Agent{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h3 text-light mb-1"><i class="fa-solid fa-shield-halved text-success me-2"></i>Blue Team Database</h2>
+        <p class="text-muted small mb-0">Live automated actions directly synchronized with N8N Pending Actions database.</p>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-12">
+        <div class="soc-card p-3">
+            <h5 class="card-title h6 text-light mb-3"><i class="fa-solid fa-server me-2 text-primary"></i>Database Jointure: Alerts x Pending Actions</h5>
+            <div class="table-responsive">
+                <table class="table table-dark table-hover table-sm align-middle m-0">
+                    <thead>
+                        <tr class="text-muted border-secondary">
+                            <th>Correlation ID</th>
+                            <th>Target IP</th>
+                            <th>Rule Level</th>
+                            <th>AI Classification</th>
+                            <th>Confidence</th>
+                            <th>Action Executed</th>
+                            <th>Action Target</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if blue_team_actions %}
+                            {% for action in blue_team_actions %}
+                                <tr>
+                                    <td class="small font-monospace text-muted">{{ action.correlation_id }}</td>
+                                    <td class="font-monospace fw-bold text-light">{{ action.src_ip }}</td>
+                                    <td class="text-center"><span class="badge bg-secondary">{{ action.rule_level }}</span></td>
+                                    <td>
+                                        {% if 'Critical' in action.ai_classification or 'Critique' in action.ai_classification %}
+                                            <span class="badge bg-danger">{{ action.ai_classification }}</span>
+                                        {% elif 'Suspect' in action.ai_classification or 'Suspicious' in action.ai_classification %}
+                                            <span class="badge bg-warning text-dark">{{ action.ai_classification }}</span>
+                                        {% else %}
+                                            <span class="badge bg-success">{{ action.ai_classification }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-info">{{ action.ai_confidence }}%</td>
+                                    <td class="font-monospace text-warning">{{ action.action_executed or 'None' }}</td>
+                                    <td class="font-monospace text-muted">{{ action.target or 'N/A' }}</td>
+                                    <td>
+                                        {% if action.status == 'success' or action.status == 'executed' %}
+                                            <span class="badge bg-success">Success</span>
+                                        {% elif action.status == 'pending' %}
+                                            <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif action.status == 'failed' %}
+                                            <span class="badge bg-danger">Failed</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">{{ action.status or 'N/A' }}</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr><td colspan="8" class="text-center text-muted py-3">No blue team actions recorded yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

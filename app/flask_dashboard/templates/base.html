@@ -29,6 +29,9 @@
                 <a href="{{ url_for('alerts.alert_list') }}" class="nav-link-custom {% if active_page == 'alerts' %}active{% endif %}">
                     <i class="fa-solid fa-bell me-2"></i> Live Alerts
                 </a>
+                <a href="{{ url_for('blue_team.index') }}" class="nav-link-custom {% if active_page == 'blue_team' %}active{% endif %}">
+                    <i class="fa-solid fa-shield-halved me-2"></i> Blue Team DB
+                </a>
                 <a href="{{ url_for('ai_analysis.index') }}" class="nav-link-custom {% if active_page == 'ai_analysis' %}active{% endif %}">
                     <i class="fa-solid fa-brain me-2"></i> AI Analysis
                 </a>

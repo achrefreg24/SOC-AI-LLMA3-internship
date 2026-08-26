@@ -29,6 +29,7 @@ def create_app(config_class=Config):
     from app.flask_dashboard.blueprints.reports.routes import reports_bp
     from app.flask_dashboard.blueprints.settings.routes import settings_bp
     from app.flask_dashboard.blueprints.api_v1.routes import api_v1_bp
+    from app.flask_dashboard.blueprints.blue_team.routes import blue_team_bp
 
     app.register_blueprint(overview_bp)
     app.register_blueprint(alerts_bp)
@@ -39,5 +40,6 @@ def create_app(config_class=Config):
     app.register_blueprint(reports_bp)
     app.register_blueprint(settings_bp)
     app.register_blueprint(api_v1_bp)
+    app.register_blueprint(blue_team_bp)
 
     return app

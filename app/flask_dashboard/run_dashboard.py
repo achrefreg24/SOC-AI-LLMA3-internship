@@ -11,6 +11,10 @@ Usage:
 import os
 import sys
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Fix: Prevent Intel Fortran runtime from hard-killing the process on Windows
 # when Werkzeug/watchdog triggers a reload on file change.

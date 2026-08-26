@@ -5,6 +5,8 @@ Analytics service reading live production metrics and security alerts from Postg
 Performs data aggregation for Chart.js charts, DataTables, and executive summaries.
 """
 
+import os
+import psycopg2
 import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta, timezone
@@ -293,3 +295,46 @@ def get_alert_by_id(alert_id: int) -> dict:
         alert_data["shap_values"] = None
 
     return alert_data
+import os
+import psycopg2
+
+def get_blue_team_actions():
+    """Retrieve pending actions joined with alerts directly from Blue Team's Postgres."""
+    try:
+        conn = psycopg2.connect(
+            host=os.getenv("BLUE_TEAM_DB_HOST", "100.64.0.11"),
+            port=os.getenv("BLUE_TEAM_DB_PORT", "5432"),
+            dbname=os.getenv("BLUE_TEAM_DB_NAME", "socdb"),
+            user=os.getenv("BLUE_TEAM_DB_USER", "dashboard_ro"),
+            password=os.getenv("BLUE_TEAM_DB_PASSWORD", "DashR0_2026!"),
+            connect_timeout=3
+        )
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT a.correlation_id, a.src_ip, a.rule_level, a.ai_classification,
+                   a.ai_confidence, a.action_executed, p.action_type, p.target, p.status
+            FROM alerts a
+            LEFT JOIN pending_actions p ON p.correlation_id = a.correlation_id
+            ORDER BY a.id DESC LIMIT 15
+        """)
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+        
+        results = []
+        for r in rows:
+            results.append({
+                "correlation_id": r[0],
+                "src_ip": r[1],
+                "rule_level": r[2],
+                "ai_classification": r[3],
+                "ai_confidence": r[4],
+                "action_executed": r[5],
+                "action_type": r[6],
+                "target": r[7],
+                "status": r[8]
+            })
+        return results
+    except Exception as e:
+        print(f"[WARN] Error querying Blue Team DB: {e}")
+        return []
