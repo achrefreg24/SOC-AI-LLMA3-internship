@@ -307,10 +307,11 @@ python tests/test_blue_team.py
 
 This project was developed as part of an engineering internship at **Tunisie Telecom (TT)**, Tunisia (July - August 2026), supervised by **Mr. Ghazi Ouesleti**.
 
-| Contributor | Role | Work |
+| Contributor / Team | Role | Work |
 |---|---|---|
-| **Reguiai Achref** | Lead Developer & AI Architect | Dual-Engine AI architecture (XGBoost + LLaMA 3), FastAPI backend, RAG system (ChromaDB + playbooks), deterministic action logic, SHAP explainability, PSI drift monitoring, Active Learning pipeline, database design, Redis velocity tracking, testing suite, N8N integration, Blue Team schema, project integration, dashboard improvements |
+| **Reguiai Achref** | Lead Developer & AI Architect | Dual-Engine AI architecture (XGBoost + LLaMA 3), FastAPI backend, RAG system (ChromaDB + playbooks), deterministic action logic, SHAP explainability, PSI drift monitoring, Active Learning pipeline, database design, Redis velocity tracking, testing suite |
 | **Ines Fehri** | Frontend & AI Engineer | Authored the Flask dashboard application (UI/UX, Chart.js, DataTables). Co-developed the initial Machine Learning pipeline (Random Forest), led dataset cleaning and feature engineering, and collaborated on early Engine 2 LLM research (Ollama). |
+| **Équipe Blue Team** | Orchestration & Network Architecture | Designed the N8N automation workflow, established the Network Architecture, and defined the threat intelligence integration (Wazuh/MISP/OpenCTI) requirements. |
 
 Each contributor may reference this project in their academic work (internship reports, theses, soutenances, CVs) for the portions they personally contributed as described above. See [LICENSE](./LICENSE) for full legal terms.
 
